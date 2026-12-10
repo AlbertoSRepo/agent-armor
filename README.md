@@ -92,7 +92,7 @@ Per un progetto già avviato c'è `/agent-armor:fondazione retroattiva`.
 ## Aggiornare
 
 - **Il plugin**: `/plugin` → aggiorna. Nei progetti l'hook di avvio segnala le regole vecchie e `/agent-armor:verifica` le rigenera.
-- **Dalla 1.x (plugin "progetto")**: installa agent-armor, poi in ogni progetto lancia `/agent-armor:verifica`. Segnala il vecchio nome in `.claude/settings.json` (`progetto@workflow-personale` diventa `agent-armor@agent-armor`) e propone di rigenerare `settings.json` per avere sandbox, PowerShell spento e `ask` sul push. `.claude/progetto.conf` resta con lo stesso nome.
+- **Dalla 1.x (plugin "progetto")**: disinstalla il vecchio plugin (`/plugin uninstall progetto@workflow-personale`, altrimenti girano due guardie e due hook di avvio), installa agent-armor, poi in ogni progetto lancia `/agent-armor:verifica`. Segnala il vecchio nome in `.claude/settings.json` (`progetto@workflow-personale` diventa `agent-armor@agent-armor`) e propone di rigenerare `settings.json` per avere sandbox, PowerShell spento e `ask` sul push. `.claude/progetto.conf` resta con lo stesso nome.
 - **Superpowers**: agent-armor è provato con la 7.0.x. Il vincolo di versione nel `plugin.json` non si può usare, perché Superpowers pubblica tag `vX.Y.Z` mentre Claude Code risolve i vincoli sui tag `superpowers--vX.Y.Z` e l'installazione fallirebbe; al suo posto l'hook di avvio avvisa se la versione installata è diversa.
 
 ## Sviluppo
