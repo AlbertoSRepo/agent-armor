@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# Prove automatiche del plugin "progetto": scaffold, hook, controllo dei segreti, verifica.
+# Uso: bash tests/test.sh   (crea progetti di prova in una cartella temporanea e la rimuove)
+set -uo pipefail
+
+PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
+export CLAUDE_PLUGIN_ROOT="$PLUGIN"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+passati=0; falliti=0
+
+ok()   { passati=$((passati + 1)); echo "  ok   $*"; }
+ko()   { falliti=$((falliti + 1)); echo "  KO   $*"; }
+check() { local desc="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$desc"; else ko "$desc"; fi; }
+check_no() { local desc="$1"; shift; if "$@" >/dev/null 2>&1; then ko "$desc"; else ok "$desc"; fi; }
+
+json_valido() {
+  if command -v jq >/dev/null 2>&1; then jq empty "$1"
+  elif command -v python3 >/dev/null 2>&1; then python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$1"
+  elif command -v node >/dev/null 2>&1; then node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$1"
+  else echo "  (nessun validatore JSON: jq, python3 o node)"; return 0; fi
+}
+
+json_str() {  # stringa JSON senza jq: escape di \, ", a capo e tab
+  local s="$1"
+  s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\t'/\\t}"
+  printf '"%s"' "$s"
+}
+
+nuovo_repo() {  # nuovo_repo <nome> -> stampa il percorso di un repo git vuoto
+  local d="$TMP/$1"
+  mkdir -p "$d" && git -C "$d" init -q -b main && git -C "$d" config user.email t@t && git -C "$d" config user.name t
+  printf '%s\n' "$d"
+}
+
+echo "== Manifest e JSON del plugin"
+for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json; do
+  check "$f valido" json_valido "$PLUGIN/$f"
+done
+for a in "$PLUGIN"/agents/*.md "$PLUGIN"/skills/*/SKILL.md; do
+  check "frontmatter in ${a#$PLUGIN/}" bash -c "head -n 1 '$a' | grep -qx -- '---'"
+done
+check "sintassi degli script" bash -c "for s in '$PLUGIN'/scripts/*.sh '$PLUGIN'/templates/comune/scripts/*.sh '$PLUGIN'/templates/comune/scripts/hooks/pre-commit; do bash -n \"\$s\" || exit 1; done"
+
+echo "== Scaffold: tutti i livelli e gli stack"
+for livello in leggero standard esteso; do
+  for stack in python node altro; do
+    d="$(nuovo_repo "s-$livello-$stack")"
+    out="$(bash "$PLUGIN/scripts/scaffold.sh" "$livello" "$stack" "$d" 2>&1)"
+    check "$livello/$stack: settings.json valido" json_valido "$d/.claude/settings.json"
+    check_no "$livello/$stack: nessun {{SEGNAPOSTO}} tecnico rimasto" grep -rqE --exclude-dir=.git '\{\{[A-Z_]+\}\}' "$d"
+    check "$livello/$stack: workflow del livello giusto" grep -q "livello $livello" "$d/.claude/rules/workflow.md"
+    check "$livello/$stack: progetto.conf" grep -qx "livello=$livello" "$d/.claude/progetto.conf"
+    if [ "$livello" = leggero ]; then fase_attesa=implementazione; else fase_attesa=fondazione; fi
+    check "$livello/$stack: fase predefinita $fase_attesa" grep -qx "fase=$fase_attesa" "$d/.claude/progetto.conf"
+    check "$livello/$stack: .gitignore con .env" grep -qx '.env' "$d/.gitignore"
+    check "$livello/$stack: .env.example creato" test -f "$d/.env.example"
+    check "$livello/$stack: pre-commit creato" test -f "$d/scripts/hooks/pre-commit"
+    check_no "$livello/$stack: nessuna cartella dot-" bash -c "find '$d' -name 'dot-*' | grep -q ."
+    check_no "$livello/$stack: nessun .tmpl" bash -c "find '$d' -name '*.tmpl' | grep -q ."
+    case "$livello" in
+      leggero) check_no "leggero/$stack: niente status.md" test -f "$d/status.md" ;;
+      standard) check "standard/$stack: decisions.md" test -f "$d/docs/decisions.md"
+                check "standard/$stack: @status.md in CLAUDE.md" grep -q '^@status.md' "$d/CLAUDE.md" ;;
+      esteso) check "esteso/$stack: CI" test -f "$d/.github/workflows/ci.yml"
+              check "esteso/$stack: baseRef head" grep -q '"baseRef": "head"' "$d/.claude/settings.json"
+              check "esteso/$stack: ADR" test -f "$d/docs/adr/0001-struttura-e-strumenti.md"
+              check "esteso/$stack: .worktreeinclude" grep -qx '.env' "$d/.worktreeinclude" ;;
+    esac
+    case "$stack" in
+      python) check "$livello/python: regole python" test -f "$d/.claude/rules/python.md"
+              check "$livello/python: allow uv run pytest" grep -q 'uv run pytest' "$d/.claude/settings.json" ;;
+      node)   check "$livello/node: regole typescript" test -f "$d/.claude/rules/typescript.md" ;;
+    esac
+    out2="$(bash "$PLUGIN/scripts/scaffold.sh" "$livello" "$stack" "$d" 2>&1)"
+    check_no "$livello/$stack: seconda esecuzione idempotente" bash -c "printf '%s' \"\$1\" | grep -Eq '^(CREATO|DA UNIRE|UNITO)'" _ "$out2"
+  done
+done
+
+echo "== Controllo dei segreti (pre-commit reale)"
+d="$(nuovo_repo segreti)"
+bash "$PLUGIN/scripts/scaffold.sh" standard python "$d" >/dev/null
+git -C "$d" config core.hooksPath scripts/hooks
+commit() { git -C "$d" commit -q -m "$1" >/dev/null 2>&1; }
+git -C "$d" add -A && check "commit pulito accettato" commit "setup"
+printf 'X=1\n' > "$d/.env"; git -C "$d" add -f .env
+check_no ".env bloccato" commit "env"; git -C "$d" reset -q
+mkdir -p "$d/sub"; printf 'K=\n' > "$d/sub/.env.example"; git -C "$d" add sub/.env.example
+check ".env.example in sottocartella ammesso" commit "esempio"
+printf 'a\n' > "$d/innocuo.txt"; git -C "$d" add innocuo.txt && commit "innocuo"
+git -C "$d" mv innocuo.txt .env 2>/dev/null
+check_no "rinomina verso .env bloccata" commit "rinomina"; git -C "$d" reset -q --hard
+tok="ghp_$(printf 'a%.0s' $(seq 1 36))"
+printf 'token = "%s"\n' "$tok" > "$d/nome con spazi.py"; git -C "$d" add "nome con spazi.py"
+check_no "token in file con spazi bloccato" commit "token"; git -C "$d" reset -q; rm -f "$d/nome con spazi.py"
+head -c 3000 /dev/zero > "$d/grande.bin"; git -C "$d" add grande.bin
+check_no "file oltre il limite bloccato" env CHECK_SECRETS_MAX_KB=2 git -C "$d" commit -q -m grande
+git -C "$d" reset -q; rm -f "$d/grande.bin"
+printf 'x\n' > "$d/modello.pt"; git -C "$d" add modello.pt
+check_no "pesi del modello bloccati" commit "pesi"; git -C "$d" reset -q; rm -f "$d/modello.pt"
+printf 'x\n' > "$d/data/campione.csv"; git -C "$d" add -f data/campione.csv
+check_no "file in data/ bloccato" commit "dati"; git -C "$d" reset -q
+
+echo "== Hook guardia Bash"
+guardia() {  # guardia <cartella> <comando> -> codice di uscita dell'hook
+  local json
+  json="{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(json_str "$2")}}"
+  printf '%s' "$json" | CLAUDE_PROJECT_DIR="$1" bash "$PLUGIN/scripts/hook-guardia-bash.sh" >/dev/null 2>&1
+}
+atteso() { local desc="$1" att="$2" cmd="$3" rc; guardia "$d" "$cmd"; rc=$?; [ "$rc" = "$att" ] && ok "$desc" || ko "$desc (uscita $rc, attesa $att)"; }
+modi="senza-jq"; command -v jq >/dev/null 2>&1 && modi="jq senza-jq"
+for modo in $modi; do
+  [ "$modo" = senza-jq ] && export PROGETTO_NO_JQ=1
+  atteso "[$modo] commit normale" 0 'git commit -m "feat: aggiunta"'
+  atteso "[$modo] commit -am" 0 'git commit -am "fix: corretto"'
+  atteso "[$modo] -n dentro il messaggio" 0 'git commit -m "gestisce il flag -n"'
+  atteso "[$modo] --no-verify" 2 'git commit -m "x" --no-verify'
+  atteso "[$modo] -nm combinato" 2 'git commit -nm "x"'
+  atteso "[$modo] git -C . commit --no-verify" 2 'git -C . commit --no-verify -m x'
+  atteso "[$modo] commit dopo &&" 2 'git add . && git commit --no-verify -m x'
+  atteso "[$modo] messaggio heredoc" 0 $'git commit -m "$(cat <<\'EOF\'\nfeat: nuova cosa\n\ncorpo del messaggio\nEOF\n)"'
+  atteso "[$modo] hooksPath cambiato" 2 'git config core.hooksPath /dev/null'
+  atteso "[$modo] hooksPath rimosso" 2 'git config --unset core.hooksPath'
+  atteso "[$modo] hooksPath con -c" 2 'git -c core.hooksPath=/tmp commit -m x'
+  atteso "[$modo] hooksPath letto" 0 'git config --get core.hooksPath'
+  atteso "[$modo] hooksPath corretto" 0 'git config core.hooksPath scripts/hooks'
+  atteso "[$modo] source .env" 2 'source .env'
+  atteso "[$modo] grep su .env" 2 'grep API_KEY .env'
+  atteso "[$modo] .env.local in sottocartella" 2 'cat config/.env.local'
+  atteso "[$modo] .env dopo pipe" 2 'echo ciao && cat .env | head'
+  atteso "[$modo] .env.example ammesso" 0 'cat .env.example'
+  atteso "[$modo] ls .env non è una lettura" 0 'ls -la .env'
+  atteso "[$modo] .envrc non è .env" 0 'cat .envrc'
+  atteso "[$modo] merge di uno spike" 2 'git merge spike/modello'
+  atteso "[$modo] cherry-pick da uno spike remoto" 2 'git cherry-pick origin/spike/x~1'
+  atteso "[$modo] rebase su uno spike" 2 'git rebase spike/x'
+  atteso "[$modo] creare uno spike" 0 'git switch -c spike/modello'
+  atteso "[$modo] eliminare uno spike" 0 'git branch -D spike/modello'
+  atteso "[$modo] merge normale" 0 'git merge --no-ff scheletro-funzionante'
+done
+unset PROGETTO_NO_JQ
+fuori="$(nuovo_repo fuori)"
+guardia "$fuori" 'git commit --no-verify -m x'; rc=$?
+[ "$rc" = 0 ] && ok "fuori da un progetto configurato l'hook tace" || ko "hook attivo fuori progetto"
+
+echo "== Hook formattazione"
+mkdir -p "$d/.venv/bin"
+cat > "$d/.venv/bin/ruff" <<'EOF'
+#!/usr/bin/env bash
+echo "$@" >> "$(dirname "$0")/chiamate"
+EOF
+chmod +x "$d/.venv/bin/ruff"
+printf 'x=1\n' > "$d/modulo.py"
+printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$d/modulo.py" \
+  | CLAUDE_PROJECT_DIR="$d" bash "$PLUGIN/scripts/hook-formatta.sh"
+check "ruff format chiamato sul file modificato" grep -q "format --quiet $d/modulo.py" "$d/.venv/bin/chiamate"
+printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$d/modulo.py" \
+  | PROGETTO_NO_JQ=1 CLAUDE_PROJECT_DIR="$d" bash "$PLUGIN/scripts/hook-formatta.sh"
+check "ruff chiamato anche senza jq" bash -c "[ \$(wc -l < '$d/.venv/bin/chiamate') -eq 2 ]"
+printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$d/note.md" \
+  | CLAUDE_PROJECT_DIR="$d" bash "$PLUGIN/scripts/hook-formatta.sh"
+check "file non Python ignorato" bash -c "[ \$(wc -l < '$d/.venv/bin/chiamate') -eq 2 ]"
+sed -i 's/^formatta_alla_modifica=si/formatta_alla_modifica=no/' "$d/.claude/progetto.conf"
+printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$d/modulo.py" \
+  | CLAUDE_PROJECT_DIR="$d" bash "$PLUGIN/scripts/hook-formatta.sh"
+check "formattazione disattivabile" bash -c "[ \$(wc -l < '$d/.venv/bin/chiamate') -eq 2 ]"
+sed -i 's/^formatta_alla_modifica=no/formatta_alla_modifica=si/' "$d/.claude/progetto.conf"
+rm -rf "$d/.venv" "$d/modulo.py"
+
+echo "== Hook di avvio"
+a="$(nuovo_repo avvio)"; bash "$PLUGIN/scripts/scaffold.sh" standard python "$a" >/dev/null
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avviso se l'hook dei segreti non è attivo" bash -c "printf '%s' \"\$1\" | grep -q 'NON è attivo'" _ "$out"
+git -C "$a" config core.hooksPath scripts/hooks
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check_no "nessun avviso sull'hook quando è attivo" bash -c "printf '%s' \"\$1\" | grep -q 'NON è attivo'" _ "$out"
+sed -i 's/^versione_plugin=.*/versione_plugin=0.9.0/' "$a/.claude/progetto.conf"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avviso se le regole sono vecchie" bash -c "printf '%s' \"\$1\" | grep -q 'v0.9.0'" _ "$out"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$fuori" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "silenzio fuori dai progetti configurati" test -z "$out"
+
+echo "== Aggiornamento delle regole"
+echo "modifica a mano" >> "$a/.claude/rules/workflow.md"
+bash "$PLUGIN/scripts/scaffold.sh" --aggiorna-regole "$a" >/dev/null
+check_no "workflow.md rigenerato" grep -q "modifica a mano" "$a/.claude/rules/workflow.md"
+check "versione aggiornata in progetto.conf" grep -qx "versione_plugin=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' "$PLUGIN/.claude-plugin/plugin.json")" "$a/.claude/progetto.conf"
+
+echo "== Fase di fondazione"
+f="$(nuovo_repo fondazione)"; bash "$PLUGIN/scripts/scaffold.sh" esteso python "$f" >/dev/null
+git -C "$f" config core.hooksPath scripts/hooks
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$f" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: fase fondazione annunciata" bash -c "printf '%s' \"\$1\" | grep -q 'Fase: FONDAZIONE'" _ "$out"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$f")"
+check "verifica: fondazione senza documenti segnalata" bash -c "printf '%s' \"\$1\" | grep -q 'docs/fondazione/ non esiste'" _ "$rep"
+out="$(bash "$PLUGIN/scripts/scaffold.sh" --fondazione "$f")"
+for doc in fondazione.md rischi.md decisioni/modello-decisione.md; do
+  check "documento creato: $doc" test -f "$f/docs/fondazione/$doc"
+done
+check "fondazione: livello e data compilati" bash -c "grep -q 'Livello:\*\* esteso' '$f/docs/fondazione/fondazione.md' && ! grep -qE '\{\{[A-Z_]+\}\}' '$f/docs/fondazione/fondazione.md'"
+check "fondazione: diagrammi Mermaid presenti" bash -c "[ \$(grep -c '\`\`\`mermaid' '$f/docs/fondazione/fondazione.md') -eq 4 ]"
+echo "lavoro dell'utente" >> "$f/docs/fondazione/fondazione.md"
+out="$(bash "$PLUGIN/scripts/scaffold.sh" --fondazione "$f")"
+check "fondazione: documenti esistenti mai toccati" grep -q "lavoro dell'utente" "$f/docs/fondazione/fondazione.md"
+check_no "fondazione: nessun .nuovo per i documenti" bash -c "find '$f/docs/fondazione' -name '*.nuovo' | grep -q ."
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$f")"
+check "verifica: fondazione in corso" bash -c "printf '%s' \"\$1\" | grep -q 'fase fondazione in corso'" _ "$rep"
+sed -i 's/^- \*\*Stato:\*\* in corso/- **Stato:** approvata il 2026-12-08/' "$f/docs/fondazione/fondazione.md"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$f")"
+check "verifica: approvata ma fase non aggiornata" bash -c "printf '%s' \"\$1\" | grep -q 'imposta fase=implementazione'" _ "$rep"
+sed -i 's/^fase=.*/fase=implementazione/' "$f/.claude/progetto.conf"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$f" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: fase implementazione con rischi aperti" bash -c "printf '%s' \"\$1\" | grep -q 'rischi aperti: 1'" _ "$out"
+check_no "avvio: nessun avviso senza rischi scattati" bash -c "printf '%s' \"\$1\" | grep -q 'rischi scattati'" _ "$out"
+printf '| R2 | latenza | D1 | alta | alto | > 80 ms | piano 1 | modello leggero | scattato |\n' >> "$f/docs/fondazione/rischi.md"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$f" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: avviso sul rischio scattato" bash -c "printf '%s' \"\$1\" | grep -q 'rischi scattati in docs/fondazione/rischi.md: 1'" _ "$out"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$f")"
+check "verifica: rischio scattato segnalato" bash -c "printf '%s' \"\$1\" | grep -q 'rischi scattati nel registro: 1'" _ "$rep"
+bash "$PLUGIN/scripts/scaffold.sh" esteso python "$f" >/dev/null
+check "ri-scaffold: la fase del progetto non cambia" grep -qx 'fase=implementazione' "$f/.claude/progetto.conf"
+
+g="$(nuovo_repo avviato)"; bash "$PLUGIN/scripts/scaffold.sh" standard node "$g" --fase implementazione >/dev/null
+check "--fase implementazione per un progetto avviato" grep -qx 'fase=implementazione' "$g/.claude/progetto.conf"
+check_no "fase non valida rifiutata" bash "$PLUGIN/scripts/scaffold.sh" standard node "$g" --fase boh
+sed -i '/fase/d' "$g/.claude/progetto.conf"
+bash "$PLUGIN/scripts/scaffold.sh" --aggiorna-regole "$g" >/dev/null
+check "progetto v1.0: la fase viene aggiunta come implementazione" grep -qx 'fase=implementazione' "$g/.claude/progetto.conf"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$g")"
+check "verifica: suggerisce la fondazione retroattiva" bash -c "printf '%s' \"\$1\" | grep -q 'fondazione retroattiva'" _ "$rep"
+check "regole standard con la sezione Fasi" grep -q '^## Fasi del progetto' "$g/.claude/rules/workflow.md"
+
+echo "== Promozione"
+p="$(nuovo_repo promozione)"; bash "$PLUGIN/scripts/scaffold.sh" leggero python "$p" >/dev/null
+out="$(bash "$PLUGIN/scripts/scaffold.sh" standard python "$p")"
+check "regole passate a standard" grep -q "livello standard" "$p/.claude/rules/workflow.md"
+check "livello aggiornato in progetto.conf" grep -qx "livello=standard" "$p/.claude/progetto.conf"
+check "CLAUDE.md da unire" test -f "$p/CLAUDE.md.nuovo"
+check "status.md creato" test -f "$p/status.md"
+out="$(bash "$PLUGIN/scripts/scaffold.sh" esteso python "$p")"
+check "settings.json da unire con baseRef" grep -q baseRef "$p/.claude/settings.json.nuovo"
+
+echo "== Migrazione dal vecchio template"
+m="$(nuovo_repo migrazione)"; mkdir -p "$m/scripts"
+printf '# Vecchio\n## Regole di lavoro\n- A inizio sessione leggi CLAUDE.md e status.md.\n' > "$m/CLAUDE.md"
+printf '#!/usr/bin/env bash\nstaged=$(git diff --cached --name-only --diff-filter=ACM)\n' > "$m/scripts/check-secrets.sh"
+printf 'node_modules/\n.env\n' > "$m/.gitignore"
+out="$(bash "$PLUGIN/scripts/scaffold.sh" standard python "$m")"
+check "vecchio CLAUDE.md non sovrascritto" grep -q '^# Vecchio' "$m/CLAUDE.md"
+check "vecchio check-secrets proposto da unire" test -f "$m/scripts/check-secrets.sh.nuovo"
+check ".gitignore unito senza duplicati" bash -c "[ \$(grep -cx '.env' '$m/.gitignore') -eq 1 ] && grep -qx '.claude/worktrees/' '$m/.gitignore'"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$m")"
+check "verifica segnala lo script vecchio" bash -c "printf '%s' \"\$1\" | grep -q 'versione vecchia'" _ "$rep"
+check "verifica segnala le vecchie regole in CLAUDE.md" bash -c "printf '%s' \"\$1\" | grep -q 'vecchio template'" _ "$rep"
+check "verifica segnala i file .nuovo" bash -c "printf '%s' \"\$1\" | grep -q 'da unire'" _ "$rep"
+
+echo "== Setup e verifica di un progetto completo (esteso, python)"
+e="$(nuovo_repo completo)"
+( cd "$e" && uv init -q --bare --name prova >/dev/null 2>&1 )
+bash "$PLUGIN/scripts/scaffold.sh" esteso python "$e" >/dev/null
+rm -f "$e"/*.nuovo
+if command -v uv >/dev/null 2>&1; then
+  check "setup.sh termina senza errori" bash -c "cd '$e' && bash scripts/setup.sh"
+else
+  git -C "$e" config core.hooksPath scripts/hooks
+fi
+check "setup crea .env" test -f "$e/.env"
+check "setup attiva core.hooksPath" bash -c "[ \"\$(git -C '$e' config --get core.hooksPath)\" = scripts/hooks ]"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$e")"
+check "verifica: nessun errore" bash -c "printf '%s' \"\$1\" | grep -q 'RIEPILOGO errori=0'" _ "$rep"
+git -C "$e" add -A
+check "primo commit del progetto completo accettato" git -C "$e" commit -q -m "setup: struttura di lavoro con il plugin progetto (livello esteso)"
+check ".env non finisce nel commit" bash -c "! git -C '$e' ls-files --error-unmatch .env"
+
+echo
+echo "RISULTATO: $passati passati, $falliti falliti"
+[ "$falliti" -eq 0 ]

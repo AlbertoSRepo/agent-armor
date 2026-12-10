@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Hook Git pre-commit, attivo tramite: git config core.hooksPath scripts/hooks (lo fa scripts/setup.sh).
+# Chiama lo script versionato, così ogni modifica al controllo vale subito, anche nei worktree.
+exec bash "$(git rev-parse --show-toplevel)/scripts/check-secrets.sh"

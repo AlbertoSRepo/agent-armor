@@ -1,0 +1,34 @@
+# [[Nome progetto]]
+
+<!-- Solo contesto del progetto. Le regole di processo stanno in .claude/rules/workflow.md (plugin "progetto", livello esteso) e status.md viene caricato qui sotto. Regole per singoli moduli in .claude/rules/ con "paths:". Tieni questo file sotto le 200 righe. -->
+
+@status.md
+
+## Contesto
+- **Obiettivo:** [[cosa fa il sistema, per chi, dove gira]]
+- **Approccio:** [[architettura e tecnologie; cosa NON si fa per ora]]
+- **Ambito:** [[funzionalità della prima consegna; documento di requisiti se esiste]]
+- **Vincoli:** [[cliente, dati, sicurezza, licenze, ambienti (dev/prod), hardware]]
+- **Contesto di mercato:** [[alternative esistenti e cosa resta scoperto]]
+
+## Comandi
+- Setup completo: `bash scripts/setup.sh`
+- Test: `{{CMD_TEST}}`
+- Lint: `{{CMD_LINT}}`
+- CI: `.github/workflows/ci.yml` (test, lint, gitleaks) su ogni pull request.
+
+## Confini dei moduli
+<!-- Serve a dividere il lavoro in piani paralleli: un modulo, le sue cartelle, la sua interfaccia pubblica. Due piani paralleli non toccano gli stessi file. -->
+| Modulo | Cartelle | Interfaccia pubblica | Dipende da |
+|--------|----------|----------------------|------------|
+| [[modulo]] | [[src/...]] | [[funzioni, API, messaggi]] | [[altri moduli]] |
+
+## Dove sta cosa
+<!-- Solo ciò che non si ricava leggendo il codice. -->
+- Fondazione (decisioni costose, diagrammi, rischi, roadmap) in `docs/fondazione/`.
+- Design in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, decisioni come ADR in `docs/adr/`.
+- Agenti del progetto in `.claude/agents/`; regole per modulo in `.claude/rules/`.
+- [[Dati locali non versionati, ambienti, risorse esterne (account cloud, dashboard) senza segreti]]
+
+## Note di progetto
+- [[Insidie, convenzioni diverse dai default, cose che Claude ha sbagliato più di una volta]]

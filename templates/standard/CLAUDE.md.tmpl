@@ -1,0 +1,27 @@
+# [[Nome progetto]]
+
+<!-- Solo contesto del progetto. Le regole di processo stanno in .claude/rules/workflow.md (plugin "progetto", livello standard) e status.md viene caricato qui sotto. Tieni questo file sotto le 200 righe. -->
+
+@status.md
+
+## Contesto
+- **Obiettivo:** [[cosa fa l'applicazione, dove gira, vincoli di hardware o ambiente]]
+- **Approccio:** [[tecnologia e architettura scelte; cosa NON si fa per ora]]
+- **Ambito iniziale:** [[funzionalità di base; eventuale documento di requisiti, es. docs/rules.md]]
+- **Vincoli:** [[dati, licenze, uso solo locale o personale, hardware]]
+- **Contesto di mercato:** [[alternative esistenti e cosa resta scoperto]]
+
+## Comandi
+- Setup completo: `bash scripts/setup.sh`
+- Test: `{{CMD_TEST}}`
+- Lint: `{{CMD_LINT}}`
+
+## Dove sta cosa
+<!-- Solo ciò che non si ricava leggendo il codice. Niente albero completo delle cartelle. -->
+- Fondazione (decisioni costose, diagrammi, rischi, roadmap) in `docs/fondazione/`.
+- Design approvati in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, decisioni in `docs/decisions.md`.
+- [[Dati locali non versionati, es. `data/` con video e pesi dei modelli]]
+- [[Moduli il cui ruolo non è ovvio dal nome, una riga ciascuno]]
+
+## Note di progetto
+- [[Insidie, convenzioni diverse dai default, cose che Claude ha sbagliato più di una volta]]

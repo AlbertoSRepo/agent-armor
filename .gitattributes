@@ -1,0 +1,4 @@
+# Tutto il testo con fine riga LF: gli script girano in Git Bash anche su Windows,
+# e un CRLF rompe bash ("\r: command not found").
+* text=auto eol=lf
+*.png binary

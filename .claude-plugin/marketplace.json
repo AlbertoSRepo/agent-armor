@@ -1,0 +1,15 @@
+{
+  "name": "workflow-personale",
+  "owner": {
+    "name": "Alberto Scandurra"
+  },
+  "description": "Plugin personali per lavorare con Claude Code.",
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
+  "plugins": [
+    {
+      "name": "progetto",
+      "source": "./",
+      "description": "Workflow a tre livelli basato su Superpowers: bootstrap, promozione, verifica, hook di sicurezza e revisori in sola lettura."
+    }
+  ]
+}

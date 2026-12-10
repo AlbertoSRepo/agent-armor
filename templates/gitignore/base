@@ -1,0 +1,26 @@
+# Segreti
+.env
+.env.*
+!.env.example
+
+# Claude Code: impostazioni e istruzioni personali, worktree
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Superpowers: worktree e spazio di lavoro (registro di SDD)
+.worktrees/
+.superpowers/
+
+# Dati pesanti (mai nel repo): le cartelle restano con .gitkeep
+data/*
+!data/.gitkeep
+
+# File proposti dal plugin e non ancora uniti
+*.nuovo
+
+# Varie
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

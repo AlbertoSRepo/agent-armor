@@ -1,0 +1,8 @@
+# Copia questo file in .env e compila i valori (lo fa scripts/setup.sh). .env NON va mai nel repository.
+# Claude non legge .env: per sapere quali chiavi esistono legge questo file. Tienilo allineato.
+
+# [[Descrizione della chiave e dove si ottiene]]
+# [[NOME_CHIAVE]]=
+
+# Token GitHub, solo se serve un repository remoto (in alternativa usa `gh auth login`)
+GITHUB_TOKEN=

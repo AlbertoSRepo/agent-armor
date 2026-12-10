@@ -1,0 +1,12 @@
+Questo plugin contiene materiale adattato da:
+
+ECC (Everything Claude Code) — https://github.com/affaan-m/ECC
+Copyright (c) Affaan Mustafa, licenza MIT.
+Adattati: i revisori in agents/ (da security-reviewer, python-reviewer,
+typescript-reviewer, silent-failure-hunter, mle-reviewer, rag-pipeline-reviewer),
+le regole per linguaggio in templates/stack/ (da rules/python e rules/typescript),
+le idee degli hook di blocco di --no-verify e di protezione dei file di configurazione.
+
+Superpowers — https://github.com/obra/superpowers
+Copyright (c) Jesse Vincent, licenza MIT.
+Usato come dipendenza; le regole di processo fanno riferimento alle sue skill.

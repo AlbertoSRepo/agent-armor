@@ -1,0 +1,41 @@
+---
+name: verifica
+description: Controlla che il progetto sia allineato al suo livello e alla versione del plugin (regole, hook dei segreti, permessi, .gitignore, documenti) e aggiorna le regole generate. Usalo dopo un aggiornamento del plugin o quando qualcosa non torna.
+disable-model-invocation: true
+allowed-tools:
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/verifica.sh" *)
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh" --aggiorna-regole *)
+---
+
+# Verifica del progetto
+
+## 1. Controllo
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/verifica.sh" .
+```
+
+## 2. Correzioni
+Per ogni riga `ERRORE` o `AVVISO` proponi la correzione e applicala dopo la conferma dell'utente:
+- **regole non aggiornate o di un altro livello**: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh" --aggiorna-regole .`, poi riassumi all'utente cosa è cambiato con `git diff .claude/rules/`;
+- **fase mancante in `.claude/progetto.conf`** (progetti creati con la v1.0): la rigenerazione delle regole la aggiunge come `implementazione`; poi proponi `/progetto:fondazione retroattiva` (facoltativo);
+- **fondazione approvata ma fase ancora `fondazione`**: imposta `fase=implementazione`;
+- **rischi scattati**: proponi `/progetto:fondazione rivedi <decisione>` prima di continuare il piano in corso;
+- **hook pre-commit non attivo**: `bash scripts/setup.sh` (non modificare `core.hooksPath` a mano);
+- **script dei segreti vecchio**: sostituiscilo con `${CLAUDE_PLUGIN_ROOT}/templates/comune/scripts/check-secrets.sh`, riportando i pattern dei file pesanti del progetto;
+- **.gitignore o settings.json incompleti**: aggiungi le righe o le regole mancanti, senza togliere quelle del progetto;
+- **.env tracciato da Git**: `git rm --cached .env`, poi avvisa l'utente che i segreti sono nella storia e vanno revocati e rigenerati;
+- **file `.nuovo`**: uniscili al file originale e poi eliminali;
+- **CLAUDE.md lungo o con le vecchie regole di processo**: proponi i tagli (le regole ora sono in `.claude/rules/workflow.md`; via alberi di cartelle e liste di dipendenze che si ricavano dal codice).
+
+## 3. Controlli più profondi (facoltativi, solo se l'utente li vuole)
+- `/doctor prompt-audit`: comando integrato di Claude Code che cerca istruzioni vecchie o in conflitto in CLAUDE.md, rules, skill e agenti. Lo lancia l'utente.
+- AgentShield, lo scanner di configurazione di ECC: `npx ecc-agentshield scan --path .` (scarica il pacchetto da npm). Riassumi i risultati per gravità e proponi le correzioni. Risultati attesi, da non correggere:
+  - "Missing prompt defense" su CLAUDE.md e sulle regole per linguaggio: le difese stanno in `.claude/rules/workflow.md`, che Claude carica sempre insieme a loro;
+  - "No PreToolUse security hooks": gli hook stanno nel plugin, non nel settings del progetto, e lo scanner non li vede;
+  - "Missing deny rule: SSH": `ssh` e `scp` sono in `ask` di proposito (servono per dispositivi come il Raspberry Pi); se il progetto non li usa mai, spostali in `deny`.
+
+## 4. Commit
+Solo i file toccati:
+```
+setup: verifica e allineamento al plugin v<versione>
+```

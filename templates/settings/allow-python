@@ -1,0 +1,6 @@
+      "Bash(uv run pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(uv run pyright *)",
+      "Bash(uv run mypy *)",
+      "Bash(uv sync *)",
+      "Bash(uv lock *)",
