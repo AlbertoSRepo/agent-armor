@@ -13,8 +13,8 @@ Ruolo richiesto: $ARGUMENTS
 Prima di creare un agente, controlla se basta quello che c'è già:
 - **Explore** (integrato): ricerca e lettura del codice.
 - **Plan** e **general-purpose** (integrati): progettazione e compiti generici.
-- **Revisori del plugin** (`progetto:revisore-sicurezza`, `progetto:revisore-python`, `progetto:revisore-typescript`, `progetto:cacciatore-errori-silenziosi`, `progetto:revisore-ml`, `progetto:revisore-llm`).
-- **Agenti della fondazione**: `progetto:ricercatore` (una opzione tecnica, con fonti) e `progetto:avvocato-del-diavolo` (critica di una scelta).
+- **Revisori del plugin** (`agent-armor:revisore-sicurezza`, `agent-armor:revisore-python`, `agent-armor:revisore-typescript`, `agent-armor:cacciatore-errori-silenziosi`, `agent-armor:revisore-ml`, `agent-armor:revisore-llm`).
+- **Agenti della fondazione**: `agent-armor:ricercatore` (una opzione tecnica, con fonti) e `agent-armor:avvocato-del-diavolo` (critica di una scelta).
 - **Superpowers**: i subagent di implementazione e revisione di SDD.
 
 Crea un agente solo se almeno una di queste condizioni è vera, e dillo all'utente:

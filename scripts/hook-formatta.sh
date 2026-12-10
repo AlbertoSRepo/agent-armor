@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook PostToolUse (Edit|Write|MultiEdit) del plugin "progetto".
+# Hook PostToolUse (Edit|Write|MultiEdit) del plugin agent-armor.
 # Formatta il file appena modificato con il formatter del progetto, se è installato.
 # Solo formattazione: niente lint con correzione automatica, che toglierebbe per esempio
 # un import aggiunto un attimo prima di usarlo. Il lint resta nel ciclo di test e nella CI.

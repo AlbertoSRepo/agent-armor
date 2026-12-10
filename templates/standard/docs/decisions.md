@@ -7,7 +7,7 @@ Registro delle decisioni rilevanti (architettura, strumenti, dipendenze, skill, 
 | Componente | Fonte | Motivo |
 |------------|-------|--------|
 | Superpowers | plugin `superpowers@claude-plugins-official` | Processo: brainstorming → piano → esecuzione → revisione per ogni modifica |
-| Progetto | plugin `progetto@workflow-personale`, livello {{LIVELLO}} | Struttura, regole, hook di sicurezza e revisori in sola lettura |
+| Progetto | plugin `agent-armor@agent-armor`, livello {{LIVELLO}} | Struttura, regole, hook di sicurezza e revisori in sola lettura |
 | [[skill di stack]] | [[autore/repo@skill]] | [[motivo]] |
 
 Scartati: [[componenti valutati e perché no, es. installazione completa di ECC: si sovrappone a Superpowers]].

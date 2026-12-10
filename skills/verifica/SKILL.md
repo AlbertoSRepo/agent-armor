@@ -17,9 +17,9 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/verifica.sh" .
 ## 2. Correzioni
 Per ogni riga `ERRORE` o `AVVISO` proponi la correzione e applicala dopo la conferma dell'utente:
 - **regole non aggiornate o di un altro livello**: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh" --aggiorna-regole .`, poi riassumi all'utente cosa è cambiato con `git diff .claude/rules/`;
-- **fase mancante in `.claude/progetto.conf`** (progetti creati con la v1.0): la rigenerazione delle regole la aggiunge come `implementazione`; poi proponi `/progetto:fondazione retroattiva` (facoltativo);
+- **fase mancante in `.claude/progetto.conf`** (progetti creati con la v1.0): la rigenerazione delle regole la aggiunge come `implementazione`; poi proponi `/agent-armor:fondazione retroattiva` (facoltativo);
 - **fondazione approvata ma fase ancora `fondazione`**: imposta `fase=implementazione`;
-- **rischi scattati**: proponi `/progetto:fondazione rivedi <decisione>` prima di continuare il piano in corso;
+- **rischi scattati**: proponi `/agent-armor:fondazione rivedi <decisione>` prima di continuare il piano in corso;
 - **hook pre-commit non attivo**: `bash scripts/setup.sh` (non modificare `core.hooksPath` a mano);
 - **script dei segreti vecchio**: sostituiscilo con `${CLAUDE_PLUGIN_ROOT}/templates/comune/scripts/check-secrets.sh`, riportando i pattern dei file pesanti del progetto;
 - **.gitignore o settings.json incompleti**: aggiungi le righe o le regole mancanti, senza togliere quelle del progetto;

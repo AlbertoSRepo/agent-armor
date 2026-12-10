@@ -3,7 +3,7 @@
 # Attivo tramite core.hooksPath (scripts/hooks/pre-commit), impostato da scripts/setup.sh.
 # Eseguibile anche a mano: bash scripts/check-secrets.sh
 #
-# Generato dal plugin "progetto". Adatta al progetto solo la sezione "FILE PESANTI".
+# Generato dal plugin agent-armor. Adatta al progetto solo la sezione "FILE PESANTI".
 set -euo pipefail
 
 # Dimensione massima di un file in staging, in KB (sovrascrivibile: CHECK_SECRETS_MAX_KB=20000 git commit ...)

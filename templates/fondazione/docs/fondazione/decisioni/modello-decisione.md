@@ -14,7 +14,7 @@
 | [[C]] | | |
 
 ## Ricerca
-<!-- Un subagente progetto:ricercatore per opzione, lanciati insieme. Qui la sintesi, con le fonti. -->
+<!-- Un subagente agent-armor:ricercatore per opzione, lanciati insieme. Qui la sintesi, con le fonti. -->
 ### [[A]]
 [[sintesi, numeri, limiti noti, fonti]]
 
@@ -28,7 +28,7 @@
 [[Per le due migliori: limiti documentati, issue aperte, licenza, costi a regime, maturità, lock-in.]]
 
 ## Critica
-<!-- Rapporto di progetto:avvocato-del-diavolo sull'opzione preferita: pre-mortem, ipotesi non verificate, controargomenti. -->
+<!-- Rapporto di agent-armor:avvocato-del-diavolo sull'opzione preferita: pre-mortem, ipotesi non verificate, controargomenti. -->
 [[verdetto e punti principali]]
 
 ## Spike

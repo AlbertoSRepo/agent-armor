@@ -13,7 +13,7 @@ allowed-tools:
 Livello richiesto: `$0`.
 
 ## 1. Controlla il punto di partenza
-- Leggi `.claude/progetto.conf` (livello e stack attuali). Se manca, il progetto non è configurato: proponi `/progetto:avvia`.
+- Leggi `.claude/progetto.conf` (livello e stack attuali). Se manca, il progetto non è configurato: proponi `/agent-armor:avvia`.
 - Se `$0` è vuoto, proponi il livello successivo. Se è uguale o inferiore a quello attuale, spiega cosa cambierebbe e chiedi conferma prima di procedere.
 - Se c'è un piano in corso (vedi `status.md`), proponi di finirlo o di fare la promozione con un commit separato su `main`, così il branch del piano resta pulito.
 
@@ -29,7 +29,7 @@ Le regole di processo vengono sostituite da quelle del nuovo livello; per i file
 - Sposta le righe della sezione "Decisioni" di CLAUDE.md in `docs/decisions.md`, sotto un titolo "Decisioni del livello leggero", e togli la sezione da CLAUDE.md.
 - Unisci `CLAUDE.md.nuovo`: aggiungi `@status.md`, le sezioni "Ambito iniziale", "Vincoli", "Contesto di mercato" e "Dove sta cosa" (chiedi all'utente ciò che non ricavi).
 - Compila `status.md` con il lavoro in corso, se c'è.
-- La fase resta `implementazione`. Proponi `/progetto:fondazione retroattiva` per documentare le decisioni costose già prese e i loro rischi.
+- La fase resta `implementazione`. Proponi `/agent-armor:fondazione retroattiva` per documentare le decisioni costose già prese e i loro rischi.
 
 ### Da standard a esteso
 - `docs/decisions.md` resta come storico: non convertirlo. Le decisioni nuove sono ADR in `docs/adr/`; compila `0001-struttura-e-strumenti.md` citando `docs/decisions.md` come registro precedente.

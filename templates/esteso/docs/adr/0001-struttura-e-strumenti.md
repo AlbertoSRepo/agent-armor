@@ -10,12 +10,12 @@ Il progetto è di livello esteso (più moduli, lavoro in parallelo, CI e pull re
 ## Alternative
 | Opzione | Pro | Contro |
 |---------|-----|--------|
-| Plugin "progetto" + Superpowers | Processo unico, protezioni deterministiche (permessi, hook), revisori in sola lettura | Più cerimonia dei livelli inferiori |
+| Plugin agent-armor + Superpowers | Processo unico, protezioni deterministiche (permessi, hook), revisori in sola lettura | Più cerimonia dei livelli inferiori |
 | Installazione completa di ECC accanto a Superpowers | Molti agenti e skill pronti | Due metodi in conflitto su piano, TDD e revisione; più contesto consumato a ogni sessione |
 | [[altro]] | | |
 
 ## Decisione
-Plugin `progetto@workflow-personale` (livello esteso, stack {{STACK}}) con `superpowers@claude-plugins-official`. Da ECC si prendono solo componenti che Superpowers non ha, già adattati nei revisori del plugin.
+Plugin `agent-armor@agent-armor` (livello esteso, stack {{STACK}}) con `superpowers@claude-plugins-official`. Da ECC si prendono solo componenti che Superpowers non ha, già adattati nei revisori del plugin.
 
 ## Conseguenze
 - Strumenti e versioni: [[git, linguaggio, gestore dell'ambiente con le versioni rilevate]].

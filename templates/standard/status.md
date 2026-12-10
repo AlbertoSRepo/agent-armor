@@ -3,7 +3,7 @@
 Rispetto all'ultimo commit. La storia sta in Git, l'avanzamento dei task nelle checkbox del piano. Lo aggiorna solo la sessione principale, nello stesso commit del passo.
 
 ## Attivo
-Nessun piano attivo. Prossimo: `/progetto:fondazione` se il progetto è nuovo (fase fondazione), altrimenti il brainstorming del prossimo piano della roadmap.
+Nessun piano attivo. Prossimo: `/agent-armor:fondazione` se il progetto è nuovo (fase fondazione), altrimenti il brainstorming del prossimo piano della roadmap.
 
 <!-- Con un piano attivo:
 - **Piano:** `docs/superpowers/plans/AAAA-MM-GG-<piano>.md` (branch `<piano>`, spec `docs/superpowers/specs/AAAA-MM-GG-<piano>-design.md`)

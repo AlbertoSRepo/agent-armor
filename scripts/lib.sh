@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Funzioni comuni agli script del plugin "progetto".
+# Funzioni comuni agli script del plugin agent-armor.
 # Solo bash, sed e grep: devono funzionare anche in Git Bash su Windows, dove jq e python
 # possono mancare. Se jq c'è, viene usato.
 

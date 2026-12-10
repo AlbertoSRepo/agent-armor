@@ -17,7 +17,7 @@ Scopo: non trovarsi a cambiare tecnologia a metà sviluppo. Si ottiene in tre mo
 3. scrivere per ogni rischio un **segnale d'allarme misurabile**, così un eventuale cambio avviene presto e per scelta.
 
 ## Prima di iniziare
-- Leggi `.claude/progetto.conf`. Al livello `leggero` la fondazione non serve (lo spike è già l'analisi): dillo e proponi `/progetto:promuovi standard` se il progetto è cresciuto.
+- Leggi `.claude/progetto.conf`. Al livello `leggero` la fondazione non serve (lo spike è già l'analisi): dillo e proponi `/agent-armor:promuovi standard` se il progetto è cresciuto.
 - Crea i documenti mancanti, senza sovrascrivere quelli esistenti:
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.sh" --fondazione .
@@ -48,13 +48,13 @@ Parti da quelle da cui dipendono le altre. Per ognuna copia `decisioni/modello-d
 
 a. **Opzioni**: elenca le candidate, includendo quando ha senso la più semplice che potrebbe funzionare e "comprare invece di costruire". Scarta subito, con il motivo, quelle che violano un vincolo.
 
-b. **Ricerca in parallelo**: lancia nello stesso messaggio un subagente `progetto:ricercatore` per ogni opzione rimasta (massimo 5 insieme). A ognuno passa: la decisione, l'opzione, i criteri con le soglie, i vincoli e i file di contesto da leggere.
+b. **Ricerca in parallelo**: lancia nello stesso messaggio un subagente `agent-armor:ricercatore` per ogni opzione rimasta (massimo 5 insieme). A ognuno passa: la decisione, l'opzione, i criteri con le soglie, i vincoli e i file di contesto da leggere.
 
 c. **Confronto**: riporta nel documento la tabella con i valori e le fonti, compresa la riga "costo di un cambio successivo". Segnala dove i ricercatori si contraddicono.
 
-d. **Approfondimento** delle due preferite: limiti documentati, issue aperte, licenza, costi a regime, maturità. Per le domande ancora aperte lancia un altro `progetto:ricercatore` mirato.
+d. **Approfondimento** delle due preferite: limiti documentati, issue aperte, licenza, costi a regime, maturità. Per le domande ancora aperte lancia un altro `agent-armor:ricercatore` mirato.
 
-e. **Critica**: lancia `progetto:avvocato-del-diavolo` sull'opzione preferita, passandogli il documento della decisione e `fondazione.md`.
+e. **Critica**: lancia `agent-armor:avvocato-del-diavolo` sull'opzione preferita, passandogli il documento della decisione e `fondazione.md`.
 
 f. **Spike**: tra quelli proposti dalla critica scegli i più economici che rispondono alle ipotesi più rischiose. Ogni spike richiede il sì dell'utente e segue le regole degli spike di Superpowers:
    - branch `spike/<nome>` usa e getta, con un tempo massimo e un criterio di successo numerico;
@@ -72,7 +72,7 @@ Con le decisioni prese, sostituisci gli esempi dei diagrammi Mermaid della sezio
 Ordina i piani per anticipare i rischi: il primo è sempre `scheletro-funzionante`, la versione minima che attraversa tutti i componenti da un capo all'altro. Subito dopo vanno i piani che verificano i rischi più alti. Ogni riga dice quali rischi il piano mette alla prova.
 Al livello `esteso`:
 - indica i piani che possono andare in parallelo (con la tabella "Confini dei moduli" di CLAUDE.md) e il piano contratti che li precede;
-- lancia `progetto:avvocato-del-diavolo` sulla roadmap per cercare dipendenze mancanti e rischi verificati troppo tardi.
+- lancia `agent-armor:avvocato-del-diavolo` sulla roadmap per cercare dipendenze mancanti e rischi verificati troppo tardi.
 
 ### 6. Registrazione e approvazione
 - Registra ogni decisione in breve, con il collegamento al suo documento: `docs/decisions.md` (standard) o un ADR in `docs/adr/` (esteso).
@@ -88,8 +88,8 @@ Per un progetto già in sviluppo (per esempio migrato dal vecchio template). La 
 1. Crea i documenti con lo scaffold, come sopra.
 2. Ricostruisci obiettivi e vincoli da CLAUDE.md, README, codice, decisioni e `git log`; chiedi all'utente le soglie che mancano.
 3. Compila la mappa con le decisioni già prese ("decisa, già in uso") e quelle costose ancora aperte. Per ogni decisione costosa già presa stima il costo di cambiarla adesso.
-4. Lancia `progetto:avvocato-del-diavolo` sulle decisioni costose già prese: un pre-mortem basato sulle prove raccolte finora. Ne escono i rischi con i segnali per `rischi.md`.
-5. Se una decisione già presa risulta fragile, non cambiarla qui: proponi `/progetto:fondazione rivedi D<N>`. Le decisioni costose ancora aperte seguono il passo 3 della modalità `nuova`.
+4. Lancia `agent-armor:avvocato-del-diavolo` sulle decisioni costose già prese: un pre-mortem basato sulle prove raccolte finora. Ne escono i rischi con i segnali per `rischi.md`.
+5. Se una decisione già presa risulta fragile, non cambiarla qui: proponi `/agent-armor:fondazione rivedi D<N>`. Le decisioni costose ancora aperte seguono il passo 3 della modalità `nuova`.
 6. Roadmap dei piani rimanenti, poi commit `fondazione: documentata a posteriori (N decisioni, M rischi)`.
 
 ## Modalità `rivedi <decisione>`

@@ -3,7 +3,7 @@ paths:
   - "**/*.py"
   - "**/*.pyi"
 ---
-<!-- Generato dal plugin "progetto" v{{VERSIONE_PLUGIN}}. Si rigenera con /progetto:verifica. -->
+<!-- Generato dal plugin agent-armor v{{VERSIONE_PLUGIN}}. Si rigenera con /agent-armor:verifica. -->
 # Python
 
 - Ambiente solo con uv: `uv add` (motivo nel commit), `uv sync`, `uv run`. Mai `pip install` diretto. Il lockfile `uv.lock` è versionato.

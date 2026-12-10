@@ -4,7 +4,7 @@
 - **Livello:** {{LIVELLO}}
 - **Avviata il:** {{DATA}}
 
-<!-- Questo documento si scrive con /progetto:fondazione prima di implementare. Contiene solo le decisioni costose da cambiare: le altre si prendono quando servono, nel brainstorming della funzionalità. Dopo l'approvazione si modifica solo con /progetto:fondazione rivedi <decisione>. -->
+<!-- Questo documento si scrive con /agent-armor:fondazione prima di implementare. Contiene solo le decisioni costose da cambiare: le altre si prendono quando servono, nel brainstorming della funzionalità. Dopo l'approvazione si modifica solo con /agent-armor:fondazione rivedi <decisione>. -->
 
 ## 1. Obiettivi e criteri di successo
 [[Cosa deve fare il sistema e per chi, in poche righe.]]

@@ -57,7 +57,7 @@
     ]
   },
   "extraKnownMarketplaces": {
-    "workflow-personale": {
+    "agent-armor": {
       "source": {
         "source": "github",
         "repo": "{{REPO_PLUGIN}}"
@@ -65,7 +65,7 @@
     }
   },
   "enabledPlugins": {
-    "progetto@workflow-personale": true,
+    "agent-armor@agent-armor": true,
     "superpowers@claude-plugins-official": true
   }{{EXTRA_SETTINGS}}
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crea o aggiorna la struttura di lavoro di un progetto a partire dai modelli del plugin "progetto".
+# Crea o aggiorna la struttura di lavoro di un progetto a partire dai modelli del plugin agent-armor.
 #
 # Uso:
 #   scaffold.sh <livello> <stack> [destinazione] [--fase fondazione|implementazione]
@@ -48,7 +48,7 @@ if [ "$modo" != "struttura" ]; then
   [ -d "$DEST" ] || errore "cartella inesistente: $DEST"
   LIVELLO="$(conf_get livello "$DEST/.claude/progetto.conf")"
   STACK="$(conf_get stack "$DEST/.claude/progetto.conf")"
-  [ -n "$LIVELLO" ] || errore "manca .claude/progetto.conf: usa prima /progetto:avvia"
+  [ -n "$LIVELLO" ] || errore "manca .claude/progetto.conf: usa prima /agent-armor:avvia"
 else
   LIVELLO="${1:-}"; STACK="${2:-}"; DEST="${3:-$PWD}"
   [ -d "$DEST" ] || errore "cartella inesistente: $DEST"
@@ -131,7 +131,7 @@ installa() {  # installa <rel> <file-con-contenuto>
         [ -z "$riga" ] && continue
         case "$riga" in \#*) continue ;; esac
         if ! grep -qxF -- "$riga" "$dst"; then
-          [ "$aggiunte" -eq 0 ] && printf '\n# Aggiunte dal plugin "progetto"\n' >> "$dst"
+          [ "$aggiunte" -eq 0 ] && printf '\n# Aggiunte dal plugin agent-armor\n' >> "$dst"
           printf '%s\n' "$riga" >> "$dst"; aggiunte=$((aggiunte + 1))
         fi
       done < "$src"

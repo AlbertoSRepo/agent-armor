@@ -1,6 +1,6 @@
 # Registro dei rischi
 
-<!-- Lo leggono il brainstorming di ogni piano e la revisione finale. Un rischio senza segnale misurabile non serve: scrivi cosa osservare, con quale soglia e quando. Se un segnale scatta: stato "scattato", si ferma il lavoro e si propone /progetto:fondazione rivedi <decisione>. -->
+<!-- Lo leggono il brainstorming di ogni piano e la revisione finale. Un rischio senza segnale misurabile non serve: scrivi cosa osservare, con quale soglia e quando. Se un segnale scatta: stato "scattato", si ferma il lavoro e si propone /agent-armor:fondazione rivedi <decisione>. -->
 
 | ID | Rischio | Decisione | Probabilità | Impatto | Segnale d'allarme | Quando si controlla | Mitigazione | Stato |
 |----|---------|-----------|-------------|---------|-------------------|---------------------|-------------|-------|

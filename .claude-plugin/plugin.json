@@ -1,14 +1,16 @@
 {
-  "name": "progetto",
-  "displayName": "Progetto: workflow a tre livelli",
-  "version": "1.1.0",
-  "description": "Struttura di lavoro con Superpowers in tre livelli (leggero, standard, esteso): fase di fondazione prima di implementare, bootstrap e promozione del progetto, regole di processo, hook di sicurezza, ricercatori e revisori in sola lettura.",
+  "name": "agent-armor",
+  "displayName": "agent-armor: workflow a tre livelli",
+  "version": "2.0.0",
+  "description": "Struttura di lavoro con Superpowers in tre livelli (leggero, standard, esteso): fase di fondazione prima di implementare, bootstrap e promozione del progetto, regole di processo, hook di sicurezza, sandbox nativa in WSL2, ricercatori e revisori in sola lettura.",
   "author": {
-    "name": "Alberto Scandurra"
+    "name": "Alberto Scandurra",
+    "url": "https://github.com/AlbertoSRepo"
   },
-  "repository": "https://github.com/TUO-UTENTE/progetto-claude",
+  "homepage": "https://github.com/AlbertoSRepo/agent-armor",
+  "repository": "https://github.com/AlbertoSRepo/agent-armor",
   "license": "MIT",
-  "keywords": ["workflow", "superpowers", "bootstrap", "fondazione", "architettura", "git", "segreti", "revisione"],
+  "keywords": ["workflow", "superpowers", "bootstrap", "fondazione", "architettura", "git", "segreti", "revisione", "sandbox", "wsl2"],
   "dependencies": [
     { "name": "superpowers", "marketplace": "claude-plugins-official" }
   ]

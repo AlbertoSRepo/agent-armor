@@ -1,15 +1,16 @@
 {
-  "name": "workflow-personale",
+  "name": "agent-armor",
   "owner": {
-    "name": "Alberto Scandurra"
+    "name": "Alberto Scandurra",
+    "url": "https://github.com/AlbertoSRepo"
   },
-  "description": "Plugin personali per lavorare con Claude Code.",
+  "description": "agent-armor: workflow a tre livelli per Claude Code, sopra Superpowers, con protezioni che non dipendono dal modello.",
   "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
   "plugins": [
     {
-      "name": "progetto",
+      "name": "agent-armor",
       "source": "./",
-      "description": "Workflow a tre livelli basato su Superpowers: bootstrap, promozione, verifica, hook di sicurezza e revisori in sola lettura."
+      "description": "Workflow a tre livelli basato su Superpowers: fondazione prima di implementare, bootstrap, promozione, verifica, hook di sicurezza (anche PowerShell), sandbox in WSL2 e revisori in sola lettura."
     }
   ]
 }

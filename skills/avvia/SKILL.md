@@ -8,13 +8,13 @@ allowed-tools:
   - Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/verifica.sh" *)
 ---
 
-# Avvia un progetto con il plugin "progetto"
+# Avvia un progetto con il plugin agent-armor
 
 Argomenti ricevuti: livello `$0`, stack `$1` (possono mancare).
 
 ## 1. Guarda il progetto
 - `git rev-parse --show-toplevel`: se la cartella non è un repository, chiedi all'utente se eseguire `git init` (e su quale branch principale, di norma `main`).
-- Se esiste già `.claude/progetto.conf`, il progetto è già configurato: fermati e proponi `/progetto:promuovi` o `/progetto:verifica`.
+- Se esiste già `.claude/progetto.conf`, il progetto è già configurato: fermati e proponi `/agent-armor:promuovi` o `/agent-armor:verifica`.
 - Nota se c'è il vecchio template (CLAUDE.md con la sezione "Regole di lavoro", status.md con "Passi attivi", `scripts/check-secrets.sh` senza `--diff-filter=ACMR`): è una migrazione, segui anche il passo 5.
 
 ## 2. Scegli il livello
@@ -71,15 +71,15 @@ Correggi ogni riga `ERRORE`. Riporta all'utente gli `AVVISO` che richiedono una 
 ## 9. Primo commit
 Metti in staging solo i file creati, aggiornati o uniti dallo script e i file che hai modificato nei passi precedenti (mai `git add -A` su un progetto esistente: mostra `git status` e chiedi per gli altri file non tracciati). Poi:
 ```
-setup: struttura di lavoro con il plugin progetto (livello <livello>)
+setup: struttura di lavoro con il plugin agent-armor (livello <livello>)
 ```
 Il pre-commit controlla i segreti: se blocca, correggi lo staging, non usare `--no-verify`.
 
 ## 10. Chiudi
 In poche righe all'utente: livello, stack e fase, cosa è stato creato o migrato, cosa resta da fare.
 Il prossimo passo dipende dalla fase:
-- `fondazione`: `/progetto:fondazione`, prima di scrivere codice;
-- `implementazione` ai livelli standard ed esteso: facoltativo `/progetto:fondazione retroattiva`, per documentare decisioni e rischi già presenti.
+- `fondazione`: `/agent-armor:fondazione`, prima di scrivere codice;
+- `implementazione` ai livelli standard ed esteso: facoltativo `/agent-armor:fondazione retroattiva`, per documentare decisioni e rischi già presenti.
 
 Suggerimenti facoltativi, senza eseguirli:
 - `/doctor prompt-audit` per controllare istruzioni vecchie o in conflitto;

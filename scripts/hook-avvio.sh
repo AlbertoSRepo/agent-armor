@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook SessionStart del plugin "progetto".
+# Hook SessionStart del plugin agent-armor.
 # Nei progetti configurati aggiunge al contesto una riga sul livello e, solo se serve,
 # gli avvisi su protezioni non attive o regole da aggiornare. Fuori da questi progetti tace.
 set -uo pipefail
@@ -12,7 +12,7 @@ read -r -d "" _ || true   # consuma l'input JSON dell'hook
 
 livello="$(conf_get livello "$conf")"
 stack="$(conf_get stack "$conf")"
-echo "Plugin progetto: livello ${livello:-?}, stack ${stack:-?}. Regole di processo in .claude/rules/workflow.md."
+echo "agent-armor: livello ${livello:-?}, stack ${stack:-?}. Regole di processo in .claude/rules/workflow.md."
 
 avvisi=()
 
@@ -21,13 +21,13 @@ if [ "$livello" != "leggero" ]; then
   fase="$(conf_get fase "$conf")"
   rischi="$dir/docs/fondazione/rischi.md"
   if [ "$fase" = "fondazione" ]; then
-    echo "Fase: FONDAZIONE. Niente codice di produzione: si lavora sui documenti in docs/fondazione/ e sugli spike (branch spike/<nome>, mai uniti). Si prosegue con /progetto:fondazione."
+    echo "Fase: FONDAZIONE. Niente codice di produzione: si lavora sui documenti in docs/fondazione/ e sugli spike (branch spike/<nome>, mai uniti). Si prosegue con /agent-armor:fondazione."
   elif [ -f "$rischi" ]; then
     aperti="$(grep -Ec '\|[[:space:]]*aperto[[:space:]]*\|[[:space:]]*$' "$rischi" || true)"
     scattati="$(grep -Ec '\|[[:space:]]*scattato[[:space:]]*\|[[:space:]]*$' "$rischi" || true)"
     echo "Fase: implementazione. Decisioni in docs/fondazione/fondazione.md, rischi aperti: ${aperti:-0} (docs/fondazione/rischi.md). Rileggili all'inizio di ogni brainstorming."
     if [ "${scattati:-0}" -gt 0 ]; then
-      avvisi+=("rischi scattati in docs/fondazione/rischi.md: ${scattati}. Prima di continuare proponi all'utente /progetto:fondazione rivedi <decisione>.")
+      avvisi+=("rischi scattati in docs/fondazione/rischi.md: ${scattati}. Prima di continuare proponi all'utente /agent-armor:fondazione rivedi <decisione>.")
     fi
   else
     echo "Fase: implementazione."
@@ -42,7 +42,7 @@ fi
 v_conf="$(conf_get versione_plugin "$conf")"
 v_plugin="$(plugin_version)"
 if [ -n "$v_plugin" ] && [ "$v_conf" != "$v_plugin" ]; then
-  avvisi+=("Le regole del progetto vengono dal plugin v${v_conf:-?}, installato v${v_plugin}: suggerisci all'utente /progetto:verifica per aggiornarle.")
+  avvisi+=("Le regole del progetto vengono dal plugin v${v_conf:-?}, installato v${v_plugin}: suggerisci all'utente /agent-armor:verifica per aggiornarle.")
 fi
 
 if [ -f "$dir/CLAUDE.md" ] && grep -Eq '\[\[[A-Za-z]' "$dir/CLAUDE.md"; then

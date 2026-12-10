@@ -15,7 +15,7 @@ contiene() { [ -f "$1" ] && grep -qF -- "$2" "$1"; }
 
 conf="$D/.claude/progetto.conf"
 if [ ! -f "$conf" ]; then
-  errore "manca .claude/progetto.conf: il progetto non è configurato (usa /progetto:avvia)"
+  errore "manca .claude/progetto.conf: il progetto non è configurato (usa /agent-armor:avvia)"
   echo "RIEPILOGO errori=$errori avvisi=$avvisi"; exit 0
 fi
 livello="$(conf_get livello "$conf")"; stack="$(conf_get stack "$conf")"
@@ -31,15 +31,15 @@ elif [ "$fase" != "fondazione" ] && [ "$fase" != "implementazione" ]; then
   errore "fase non valida in .claude/progetto.conf: '$fase'"
 elif [ "$livello" != "leggero" ]; then
   if [ "$fase" = "fondazione" ]; then
-    if [ -f "$fd" ]; then ok "fase fondazione in corso (docs/fondazione/)"; else avviso "fase fondazione ma docs/fondazione/ non esiste: lancia /progetto:fondazione"; fi
+    if [ -f "$fd" ]; then ok "fase fondazione in corso (docs/fondazione/)"; else avviso "fase fondazione ma docs/fondazione/ non esiste: lancia /agent-armor:fondazione"; fi
     grep -q '^- \*\*Stato:\*\* approvata' "$fd" 2>/dev/null && avviso "la fondazione risulta approvata ma la fase è ancora 'fondazione': imposta fase=implementazione"
   else
     if [ -f "$fd" ]; then
       ok "fase implementazione, fondazione documentata"
       scatt="$(grep -Ec '\|[[:space:]]*scattato[[:space:]]*\|[[:space:]]*$' "$D/docs/fondazione/rischi.md" 2>/dev/null || true)"
-      [ "${scatt:-0}" -gt 0 ] && avviso "rischi scattati nel registro: $scatt (valuta /progetto:fondazione rivedi)"
+      [ "${scatt:-0}" -gt 0 ] && avviso "rischi scattati nel registro: $scatt (valuta /agent-armor:fondazione rivedi)"
     else
-      avviso "fase implementazione senza fondazione documentata (facoltativo: /progetto:fondazione retroattiva)"
+      avviso "fase implementazione senza fondazione documentata (facoltativo: /agent-armor:fondazione retroattiva)"
     fi
   fi
 fi

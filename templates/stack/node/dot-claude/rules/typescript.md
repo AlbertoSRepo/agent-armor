@@ -3,7 +3,7 @@ paths:
   - "**/*.{ts,tsx,mts,cts}"
   - "**/*.{js,jsx,mjs,cjs}"
 ---
-<!-- Generato dal plugin "progetto" v{{VERSIONE_PLUGIN}}. Si rigenera con /progetto:verifica. -->
+<!-- Generato dal plugin agent-armor v{{VERSIONE_PLUGIN}}. Si rigenera con /agent-armor:verifica. -->
 # TypeScript e JavaScript
 
 - Dipendenze solo con il gestore del progetto (npm salvo diversa indicazione in CLAUDE.md), lockfile versionato; una dipendenza nuova ha il motivo nel commit.

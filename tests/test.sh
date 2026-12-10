@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove automatiche del plugin "progetto": scaffold, hook, controllo dei segreti, verifica.
+# Prove automatiche del plugin agent-armor: scaffold, hook, controllo dei segreti, verifica.
 # Uso: bash tests/test.sh   (crea progetti di prova in una cartella temporanea e la rimuove)
 set -uo pipefail
 
@@ -101,13 +101,14 @@ check_no "pesi del modello bloccati" commit "pesi"; git -C "$d" reset -q; rm -f 
 printf 'x\n' > "$d/data/campione.csv"; git -C "$d" add -f data/campione.csv
 check_no "file in data/ bloccato" commit "dati"; git -C "$d" reset -q
 
-echo "== Hook guardia Bash"
-guardia() {  # guardia <cartella> <comando> -> codice di uscita dell'hook
-  local json
-  json="{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(json_str "$2")}}"
-  printf '%s' "$json" | CLAUDE_PROJECT_DIR="$1" bash "$PLUGIN/scripts/hook-guardia-bash.sh" >/dev/null 2>&1
+echo "== Hook guardia (Bash, PowerShell, Read)"
+guardia() {  # guardia <cartella> <comando> [strumento] -> codice di uscita dell'hook
+  local json campo=command
+  [ "${3:-Bash}" = Read ] && campo=file_path
+  json="{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"${3:-Bash}\",\"tool_input\":{\"$campo\":$(json_str "$2")}}"
+  printf '%s' "$json" | CLAUDE_PROJECT_DIR="$1" bash "$PLUGIN/scripts/hook-guardia.sh" >/dev/null 2>&1
 }
-atteso() { local desc="$1" att="$2" cmd="$3" rc; guardia "$d" "$cmd"; rc=$?; [ "$rc" = "$att" ] && ok "$desc" || ko "$desc (uscita $rc, attesa $att)"; }
+atteso() { local desc="$1" att="$2" cmd="$3" rc; guardia "$d" "$cmd" "${4:-Bash}"; rc=$?; [ "$rc" = "$att" ] && ok "$desc" || ko "$desc (uscita $rc, attesa $att)"; }
 modi="senza-jq"; command -v jq >/dev/null 2>&1 && modi="jq senza-jq"
 for modo in $modi; do
   [ "$modo" = senza-jq ] && export PROGETTO_NO_JQ=1
@@ -137,11 +138,46 @@ for modo in $modi; do
   atteso "[$modo] creare uno spike" 0 'git switch -c spike/modello'
   atteso "[$modo] eliminare uno spike" 0 'git branch -D spike/modello'
   atteso "[$modo] merge normale" 0 'git merge --no-ff scheletro-funzionante'
+  atteso "[$modo] git.exe --no-verify" 2 'git.exe commit --no-verify -m x'
+  atteso "[$modo] git con percorso" 2 '/usr/bin/git commit -n -m x'
+  atteso "[$modo] .env in ingresso" 2 'python leggi.py < .env'
+  atteso "[$modo] cp da .env.example ammesso" 0 'cp .env.example .env'
+  # PowerShell
+  atteso "[$modo] PS: Get-Content .env" 2 'Get-Content .env' PowerShell
+  atteso "[$modo] PS: gc con percorso Windows" 2 'gc .\config\.env.local' PowerShell
+  atteso "[$modo] PS: maiuscole diverse" 2 'get-content -Raw .env' PowerShell
+  atteso "[$modo] PS: Select-String dopo ;" 2 'cd src; Select-String -Path ..\.env -Pattern KEY' PowerShell
+  atteso "[$modo] PS: .NET ReadAllText" 2 "[IO.File]::ReadAllText('.env')" PowerShell
+  atteso "[$modo] PS: .env.example ammesso" 0 'Get-Content .env.example' PowerShell
+  atteso "[$modo] PS: Test-Path non è una lettura" 0 'Test-Path .env' PowerShell
+  atteso "[$modo] PS: commit --no-verify" 2 'git commit --no-verify -m "x"' PowerShell
+  atteso "[$modo] PS: & git.exe -n" 2 '& git.exe commit -n -m x' PowerShell
+  atteso "[$modo] PS: hooksPath" 2 'git config core.hooksPath NUL' PowerShell
+  atteso "[$modo] PS: commit normale" 0 'git commit -m "feat: x"; git status' PowerShell
+  # Strumento Read
+  atteso "[$modo] Read .env" 2 "$d/.env" Read
+  atteso "[$modo] Read .env.production" 2 "$d/conf/.env.production" Read
+  atteso "[$modo] Read percorso Windows" 2 'C:\\progetti\\x\\.env' Read
+  atteso "[$modo] Read .env.example ammesso" 0 "$d/.env.example" Read
+  atteso "[$modo] Read .envrc ammesso" 0 "$d/.envrc" Read
 done
 unset PROGETTO_NO_JQ
 fuori="$(nuovo_repo fuori)"
 guardia "$fuori" 'git commit --no-verify -m x'; rc=$?
 [ "$rc" = 0 ] && ok "fuori da un progetto configurato l'hook tace" || ko "hook attivo fuori progetto"
+
+echo "== Registrazione degli hook (hooks.json)"
+hj="$PLUGIN/hooks/hooks.json"
+if command -v jq >/dev/null 2>&1; then
+  check "guardia su Bash e PowerShell" bash -c "jq -e '.hooks.PreToolUse[] | select(.matcher==\"Bash|PowerShell\")' '$hj'"
+  check "guardia anche su Read" bash -c "jq -e '.hooks.PreToolUse[] | select(.matcher==\"Read\")' '$hj'"
+  check "ogni gestore della guardia ha onFailure block" bash -c "jq -e '[.hooks.PreToolUse[].hooks[] | .onFailure==\"block\"] | all' '$hj'"
+  check "ogni gestore della guardia ha il campo if" bash -c "jq -e '[.hooks.PreToolUse[].hooks[] | has(\"if\")] | all' '$hj'"
+  for regola in 'Bash(git *)' 'Bash(*.env*)' 'PowerShell(git *)' 'PowerShell(*.env*)' 'Read(.env*)'; do
+    check "filtro if: $regola" bash -c "jq -e --arg r \"\$1\" '[.hooks.PreToolUse[].hooks[].if] | index(\$r)' '$hj'" _ "$regola"
+  done
+  check "nessun if sull'hook di avvio (non verrebbe eseguito)" bash -c "jq -e '[.hooks.SessionStart[].hooks[] | has(\"if\")] | any | not' '$hj'"
+fi
 
 echo "== Hook formattazione"
 mkdir -p "$d/.venv/bin"
@@ -269,7 +305,7 @@ check "setup attiva core.hooksPath" bash -c "[ \"\$(git -C '$e' config --get cor
 rep="$(bash "$PLUGIN/scripts/verifica.sh" "$e")"
 check "verifica: nessun errore" bash -c "printf '%s' \"\$1\" | grep -q 'RIEPILOGO errori=0'" _ "$rep"
 git -C "$e" add -A
-check "primo commit del progetto completo accettato" git -C "$e" commit -q -m "setup: struttura di lavoro con il plugin progetto (livello esteso)"
+check "primo commit del progetto completo accettato" git -C "$e" commit -q -m "setup: struttura di lavoro con il plugin agent-armor (livello esteso)"
 check ".env non finisce nel commit" bash -c "! git -C '$e' ls-files --error-unmatch .env"
 
 echo
