@@ -25,6 +25,12 @@ Per ogni riga `ERRORE` o `AVVISO` proponi la correzione e applicala dopo la conf
 - **.gitignore o settings.json incompleti**: aggiungi le righe o le regole mancanti, senza togliere quelle del progetto;
 - **.env tracciato da Git**: `git rm --cached .env`, poi avvisa l'utente che i segreti sono nella storia e vanno revocati e rigenerati;
 - **file `.nuovo`**: uniscili al file originale e poi eliminali;
+- **vecchio nome del plugin** (`progetto@workflow-personale`): in `.claude/settings.json` sostituisci la voce di `enabledPlugins` con `agent-armor@agent-armor` e il marketplace in `extraKnownMarketplaces` con `"agent-armor": { "source": { "source": "github", "repo": "AlbertoSRepo/agent-armor" } }`;
+- **sandbox, PowerShell o push in `ask` mancanti** (progetti creati prima della 2.0): rilancia lo scaffold con il livello e lo stack del progetto e unisci `settings.json.nuovo`, poi `bash scripts/setup.sh` (crea le cartelle delle cache che la sandbox deve poter scrivere);
+- **Windows nativo** ai livelli standard ed esteso: spiega che la sandbox non c'è e proponi WSL2 (`docs/wsl2.md` nel repository del plugin); non è un errore da correggere nel progetto;
+- **bubblewrap o socat mancanti** (Linux, WSL2): proponi `sudo apt-get install bubblewrap socat`, da lanciare all'utente;
+- **Superpowers diverso dalla versione provata**: avvisa l'utente; se nota cambi di comportamento, la suite in `evals/` del plugin misura le differenze;
+- **contesto fisso oltre 4000 token**: proponi tagli a CLAUDE.md e status.md; la misura reale è `/context`;
 - **CLAUDE.md lungo o con le vecchie regole di processo**: proponi i tagli (le regole ora sono in `.claude/rules/workflow.md`; via alberi di cartelle e liste di dipendenze che si ricavano dal codice).
 
 ## 3. Controlli più profondi (facoltativi, solo se l'utente li vuole)

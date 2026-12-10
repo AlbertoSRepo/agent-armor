@@ -12,7 +12,7 @@ done
 if command -v gitleaks >/dev/null 2>&1; then
   echo "  ok    gitleaks (scansione completa dei segreti nel pre-commit)"
 else
-  echo "  info  gitleaks non trovato: il pre-commit usa le espressioni regolari di riserva."
+  echo "  info  gitleaks non trovato: il pre-commit usa solo le espressioni regolari di riserva."
   echo "        Consigliato: https://github.com/gitleaks/gitleaks#installing"
 fi
 

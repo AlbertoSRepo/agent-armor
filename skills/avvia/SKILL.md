@@ -81,6 +81,9 @@ Il prossimo passo dipende dalla fase:
 - `fondazione`: `/agent-armor:fondazione`, prima di scrivere codice;
 - `implementazione` ai livelli standard ed esteso: facoltativo `/agent-armor:fondazione retroattiva`, per documentare decisioni e rischi già presenti.
 
+Se `verifica.sh` segnala Windows nativo ai livelli standard ed esteso, spiega in una frase che lì la sandbox non c'è e che `docs/wsl2.md` (repository del plugin) spiega come lavorare in WSL2.
+
 Suggerimenti facoltativi, senza eseguirli:
+- `/auto-mode-setup`, se l'utente lavora in auto mode: descrive all'auto mode le destinazioni fidate (scrive nelle impostazioni utente, perché quelle di progetto per l'auto mode non vengono lette);
 - `/doctor prompt-audit` per controllare istruzioni vecchie o in conflitto;
 - una scansione della configurazione con AgentShield (`npx ecc-agentshield scan --path .`), da lanciare solo se l'utente vuole.

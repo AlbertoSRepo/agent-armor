@@ -78,7 +78,7 @@ fi
 if [ -f "$D/.git/hooks/pre-commit" ] && [ "${hp%/}" = "scripts/hooks" ]; then
   avviso ".git/hooks/pre-commit è una copia del vecchio setup: con core.hooksPath non viene eseguita, si può eliminare"
 fi
-if command -v gitleaks >/dev/null 2>&1; then ok "gitleaks installato"; else avviso "gitleaks non installato: il pre-commit usa le regex di riserva"; fi
+if command -v gitleaks >/dev/null 2>&1; then ok "gitleaks installato"; else avviso "gitleaks non installato: il pre-commit usa solo le regex di riserva"; fi
 
 # .gitignore
 gi="$D/.gitignore"

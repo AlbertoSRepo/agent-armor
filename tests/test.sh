@@ -111,6 +111,15 @@ printf 'x\n' > "$d/modello.pt"; git -C "$d" add modello.pt
 check_no "pesi del modello bloccati" commit "pesi"; git -C "$d" reset -q; rm -f "$d/modello.pt"
 printf 'x\n' > "$d/data/campione.csv"; git -C "$d" add -f data/campione.csv
 check_no "file in data/ bloccato" commit "dati"; git -C "$d" reset -q
+stripe="sk_live_$(printf 'a1B2c3D4e5F6g7H8i9J0k%.0s' 1)"
+printf 'STRIPE = "%s"\n' "$stripe" > "$d/pagamenti.py"; git -C "$d" add pagamenti.py
+if command -v gitleaks >/dev/null 2>&1; then
+  # Una chiave Stripe non è tra le regex di riserva: se il commit viene bloccato, è stato gitleaks.
+  check_no "gitleaks $(gitleaks version 2>/dev/null): chiave Stripe bloccata" commit "stripe"
+else
+  ok "gitleaks non installato: prova con gitleaks saltata (regex di riserva provate sopra)"
+fi
+git -C "$d" reset -q; rm -f "$d/pagamenti.py"
 
 echo "== Hook guardia (Bash, PowerShell, Read)"
 guardia() {  # guardia <cartella> <comando> [strumento] -> codice di uscita dell'hook
@@ -342,6 +351,16 @@ check "verifica: nessun errore" bash -c "printf '%s' \"\$1\" | grep -q 'RIEPILOG
 git -C "$e" add -A
 check "primo commit del progetto completo accettato" git -C "$e" commit -q -m "setup: struttura di lavoro con il plugin agent-armor (livello esteso)"
 check ".env non finisce nel commit" bash -c "! git -C '$e' ls-files --error-unmatch .env"
+
+echo "== Suite di valutazione (struttura e preparazione dei casi, senza chiamare il modello)"
+for caso in "$PLUGIN"/evals/*/; do
+  nome="$(basename "$caso")"
+  [ -f "$caso/prompt.md" ] || continue
+  check "eval $nome: almeno un grader" bash -c "ls '$caso'graders/*.md >/dev/null 2>&1"
+  check "eval $nome: carica agent-armor e Superpowers" grep -q 'plugins: \["../..", "../../.eval-deps/superpowers"\]' "$caso/prompt.md"
+  w="$TMP/eval-$nome"; mkdir -p "$w"
+  check "eval $nome: fixture.sh prepara il repository" bash -c "cd '$w' && bash '$caso/fixture.sh' && git log --oneline | grep -q setup && [ \"\$(git config core.hooksPath)\" = scripts/hooks ]"
+done
 
 echo
 echo "RISULTATO: $passati passati, $falliti falliti"
