@@ -39,6 +39,30 @@ if [ "${hooks_path%/}" != "scripts/hooks" ] || [ ! -f "$dir/scripts/hooks/pre-co
   avvisi+=("Il controllo dei segreti pre-commit NON è attivo (core.hooksPath='${hooks_path}'). Prima di qualsiasi commit proponi all'utente di eseguire: bash scripts/setup.sh")
 fi
 
+# Piattaforma e sandbox (la sandbox è nelle impostazioni dei livelli standard ed esteso)
+piatt="$(piattaforma)"
+settings="$dir/.claude/settings.json"
+sandbox_attesa=0
+[ -f "$settings" ] && grep -q '"sandbox"' "$settings" && sandbox_attesa=1
+case "$piatt" in
+  windows)
+    if [ "$livello" != "leggero" ]; then
+      avvisi+=("Windows nativo: la sandbox di Claude Code qui non esiste e i comandi girano senza confine (restano permessi e hook). Per i progetti standard ed esteso è consigliato lavorare in WSL2: vedi docs/wsl2.md nel repository di agent-armor.")
+    fi ;;
+  wsl|linux)
+    case "$dir" in
+      /mnt/[a-z]/*) [ "$piatt" = wsl ] && avvisi+=("il progetto è sul disco Windows ($dir): in WSL2 è lento e la sandbox lavora peggio. Spostalo nel filesystem di WSL, per esempio in ~/progetti (vedi docs/wsl2.md).") ;;
+    esac
+    if [ "$sandbox_attesa" = 1 ] && { ! command -v bwrap >/dev/null 2>&1 || ! command -v socat >/dev/null 2>&1; }; then
+      avvisi+=("la sandbox è configurata ma mancano bubblewrap o socat, quindi i comandi girano senza sandbox. Proponi all'utente: sudo apt-get install bubblewrap socat (poi riavvia Claude Code).")
+    fi ;;
+esac
+
+# Superpowers: versione installata diversa da quella con cui il plugin è stato provato
+if v_sp="$(superpowers_diversa)"; then
+  avvisi+=("Superpowers installato v${v_sp}, agent-armor è provato con la ${SUPERPOWERS_PROVATO}.x: se il flusso cambia comportamento, segnalalo all'utente (la suite in evals/ del plugin misura le differenze).")
+fi
+
 v_conf="$(conf_get versione_plugin "$conf")"
 v_plugin="$(plugin_version)"
 if [ -n "$v_plugin" ] && [ "$v_conf" != "$v_plugin" ]; then

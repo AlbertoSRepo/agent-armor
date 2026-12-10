@@ -36,3 +36,44 @@ json_campo() {
     | sed -E "s/^\"$nome\"[[:space:]]*:[[:space:]]*\"//; s/\"$//" \
     | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'
 }
+
+# Versione di Superpowers con cui il plugin è stato provato (major.minor). Il vincolo di versione
+# in plugin.json non si può usare: Superpowers pubblica tag "vX.Y.Z", mentre Claude Code risolve
+# i vincoli sui tag "superpowers--vX.Y.Z" e l'installazione fallirebbe. Il controllo lo fa l'hook di avvio.
+SUPERPOWERS_PROVATO="7.0"
+
+# Piattaforma senza processi figli: windows (Git Bash, MSYS, Cygwin), wsl, linux, macos.
+# PROGETTO_PIATTAFORMA la forza (per le prove).
+piattaforma() {
+  if [ -n "${PROGETTO_PIATTAFORMA:-}" ]; then printf '%s\n' "$PROGETTO_PIATTAFORMA"; return; fi
+  case "${OSTYPE:-}" in
+    msys*|cygwin*|win32*) echo windows ;;
+    darwin*) echo macos ;;
+    linux*) if [ -n "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ]; then echo wsl; else echo linux; fi ;;
+    *) echo altro ;;
+  esac
+}
+
+# Versione di Superpowers installata dal marketplace ufficiale (vuota se non si trova).
+# Legge la cache dei plugin: <radice>/cache/claude-plugins-official/superpowers/<versione>/,
+# saltando le versioni vecchie marcate .orphaned_at.
+superpowers_versione() {
+  local radice="${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$HOME/.claude/plugins}/cache/claude-plugins-official/superpowers"
+  local d v trovate=""
+  [ -d "$radice" ] || return 0
+  for d in "$radice"/*/; do
+    [ -f "$d.claude-plugin/plugin.json" ] || continue
+    [ -e "$d.orphaned_at" ] && continue
+    v="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$d.claude-plugin/plugin.json" | head -n 1)"
+    [ -n "$v" ] && trovate="$trovate$v"$'\n'
+  done
+  [ -n "$trovate" ] && printf '%s' "$trovate" | sort -V | tail -n 1
+}
+
+# Superpowers installata ma diversa da quella provata? Stampa la versione se sì.
+superpowers_diversa() {
+  local v; v="$(superpowers_versione)"
+  [ -n "$v" ] || return 1
+  case "$v" in "$SUPERPOWERS_PROVATO"|"$SUPERPOWERS_PROVATO".*) return 1 ;; esac
+  printf '%s\n' "$v"
+}

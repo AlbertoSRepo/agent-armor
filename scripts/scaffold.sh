@@ -81,9 +81,28 @@ if [ -z "$FASE" ]; then
   if [ "$modo" = "struttura" ] && [ "$LIVELLO" != "leggero" ]; then FASE="fondazione"; else FASE="implementazione"; fi
 fi
 
+# Sandbox nativa di Claude Code (livelli standard ed esteso): confine a livello di sistema operativo
+# su Linux, macOS e WSL2. Su Windows nativo non esiste e Claude Code esegue i comandi senza sandbox:
+# per questo failIfUnavailable non si mette qui (impedirebbe l'avvio su Windows) ma, se si vuole,
+# nelle impostazioni utente dentro WSL2 (vedi docs/wsl2.md).
+case "$STACK" in
+  python) SB_SCRITTURA='"~/.cache/uv", "~/.local/share/uv"'
+          SB_DOMINI='"pypi.org", "files.pythonhosted.org", "github.com", "*.githubusercontent.com"'
+          CMD_CARTELLE_SANDBOX='mkdir -p "$HOME/.cache/uv" "$HOME/.local/share/uv"' ;;
+  node)   SB_SCRITTURA='"~/.npm"'
+          SB_DOMINI='"registry.npmjs.org", "github.com", "*.githubusercontent.com"'
+          CMD_CARTELLE_SANDBOX='mkdir -p "$HOME/.npm"' ;;
+  altro)  SB_SCRITTURA=''
+          SB_DOMINI='"github.com"'
+          CMD_CARTELLE_SANDBOX=':' ;;
+esac
+
 EXTRA_SETTINGS=""
+if [ "$LIVELLO" != "leggero" ]; then
+  EXTRA_SETTINGS+=$',\n  "sandbox": {\n    "enabled": true,\n    "allowUnsandboxedCommands": false,\n    "filesystem": {\n      "allowWrite": ['"$SB_SCRITTURA"$']\n    },\n    "network": {\n      "allowedDomains": ['"$SB_DOMINI"$']\n    }\n  }'
+fi
 if [ "$LIVELLO" = "esteso" ]; then
-  EXTRA_SETTINGS=$',\n  "worktree": {\n    "baseRef": "head"\n  }'
+  EXTRA_SETTINGS+=$',\n  "worktree": {\n    "baseRef": "head"\n  }'
 fi
 
 # Sostituisce i {{SEGNAPOSTO}} tecnici; i [[segnaposto]] restano per Claude e per l'utente.
@@ -92,7 +111,7 @@ rendi() {  # rendi <file-modello>  -> stampa il contenuto con le sostituzioni
   [ -s "$1" ] || return 0
   c="$(cat "$1")"
   local v
-  for v in LIVELLO STACK FASE VERSIONE_PLUGIN DATA CMD_SYNC CMD_TEST CMD_LINT STRUMENTI REPO_PLUGIN EXTRA_SETTINGS; do
+  for v in LIVELLO STACK FASE VERSIONE_PLUGIN DATA CMD_SYNC CMD_TEST CMD_LINT CMD_CARTELLE_SANDBOX STRUMENTI REPO_PLUGIN EXTRA_SETTINGS; do
     c="${c//"{{$v}}"/"${!v}"}"
   done
   printf '%s\n' "$c"

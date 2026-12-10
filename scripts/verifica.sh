@@ -103,6 +103,22 @@ else
   contiene "$st" 'superpowers@claude-plugins-official' && ok "Superpowers dichiarato nel progetto" \
     || avviso "Superpowers non dichiarato in enabledPlugins"
   contiene "$st" 'TUO-UTENTE' && avviso "settings.json: il repository del plugin è ancora TUO-UTENTE"
+  if contiene "$st" 'progetto@workflow-personale'; then
+    avviso "settings.json usa ancora il vecchio nome del plugin (progetto@workflow-personale): in enabledPlugins e extraKnownMarketplaces sostituiscilo con agent-armor@agent-armor e il marketplace agent-armor (AlbertoSRepo/agent-armor)"
+  fi
+  contiene "$st" 'agent-armor@agent-armor' && ok "agent-armor dichiarato nel progetto"
+  grep -Eq '"CLAUDE_CODE_USE_POWERSHELL_TOOL"[[:space:]]*:[[:space:]]*"0"' "$st" && ok "strumento PowerShell spento (si lavora in Git Bash)" \
+    || avviso "settings.json non spegne lo strumento PowerShell: su Windows i divieti Bash non lo coprono (aggiungi env.CLAUDE_CODE_USE_POWERSHELL_TOOL = \"0\")"
+  contiene "$st" '"Bash(git push *)"' && ok "push con conferma (ask)" \
+    || avviso "git push non è in ask: in auto mode Claude può fare push senza chiedere"
+  if [ "$livello" != "leggero" ]; then
+    if grep -Eq '"enabled"[[:space:]]*:[[:space:]]*true' "$st" && contiene "$st" '"sandbox"'; then
+      ok "sandbox configurata"
+      contiene "$st" '"allowUnsandboxedCommands": false' || avviso "sandbox: allowUnsandboxedCommands non è false (un comando bloccato può ripartire fuori dalla sandbox)"
+    else
+      avviso "sandbox non configurata in settings.json (livello $livello): rigenera con lo scaffold e unisci settings.json.nuovo"
+    fi
+  fi
   if [ "$livello" = "esteso" ]; then
     grep -Eq '"baseRef"[[:space:]]*:[[:space:]]*"head"' "$st" && ok "worktree.baseRef = head" \
       || errore "livello esteso senza worktree.baseRef = head (i worktree partirebbero da main)"
@@ -110,6 +126,40 @@ else
   if command -v jq >/dev/null 2>&1; then
     jq empty "$st" 2>/dev/null && ok "settings.json è JSON valido" || errore "settings.json non è JSON valido"
   fi
+fi
+
+# Piattaforma, sandbox e Superpowers
+piatt="$(piattaforma)"
+case "$piatt" in
+  windows) if [ "$livello" = "leggero" ]; then ok "Windows nativo (Git Bash): nessuna sandbox, al livello leggero è accettabile"
+           else avviso "Windows nativo: la sandbox non esiste, i comandi girano senza confine. Consigliato WSL2 (docs/wsl2.md del plugin)"; fi ;;
+  wsl|linux)
+    case "$D" in /mnt/[a-z]/*) [ "$piatt" = wsl ] && avviso "progetto sul disco Windows ($D): spostalo nel filesystem di WSL (es. ~/progetti)" ;; esac
+    if [ "$livello" != "leggero" ]; then
+      if command -v bwrap >/dev/null 2>&1 && command -v socat >/dev/null 2>&1; then ok "bubblewrap e socat installati: la sandbox può partire"
+      else avviso "mancano bubblewrap o socat: la sandbox non parte (sudo apt-get install bubblewrap socat)"; fi
+    fi ;;
+  macos) ok "macOS: sandbox disponibile" ;;
+esac
+if v_sp="$(superpowers_diversa)"; then
+  avviso "Superpowers installato v$v_sp, agent-armor è provato con la $SUPERPOWERS_PROVATO.x"
+else
+  v_sp="$(superpowers_versione)"; [ -n "$v_sp" ] && ok "Superpowers v$v_sp (provato con la $SUPERPOWERS_PROVATO.x)"
+fi
+
+# Contesto fisso: ciò che entra in ogni sessione (CLAUDE.md, file importati, regole senza paths).
+byte=0
+for f in "$D/CLAUDE.md" "$D/status.md" "$D"/.claude/rules/*.md; do
+  [ -f "$f" ] || continue
+  case "$f" in "$D/status.md") grep -q '^@status.md' "$D/CLAUDE.md" 2>/dev/null || continue ;; esac
+  head -n 1 "$f" | grep -qx -- '---' && sed -n '2,/^---$/p' "$f" | grep -q '^paths:' && continue
+  byte=$((byte + $(wc -c < "$f" | tr -d ' ')))
+done
+token=$((byte / 4))
+if [ "$token" -gt 4000 ]; then
+  avviso "contesto fisso stimato ~$token token (CLAUDE.md, status.md, regole senza paths): sopra 4000, accorcia. Misura reale con /context"
+else
+  ok "contesto fisso stimato ~$token token (misura reale con /context)"
 fi
 
 # Documenti del livello

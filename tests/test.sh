@@ -58,6 +58,15 @@ for livello in leggero standard esteso; do
     check "$livello/$stack: pre-commit creato" test -f "$d/scripts/hooks/pre-commit"
     check_no "$livello/$stack: nessuna cartella dot-" bash -c "find '$d' -name 'dot-*' | grep -q ."
     check_no "$livello/$stack: nessun .tmpl" bash -c "find '$d' -name '*.tmpl' | grep -q ."
+    check "$livello/$stack: strumento PowerShell spento" grep -q '"CLAUDE_CODE_USE_POWERSHELL_TOOL": "0"' "$d/.claude/settings.json"
+    check "$livello/$stack: push con conferma" grep -q '"Bash(git push \*)"' "$d/.claude/settings.json"
+    check "$livello/$stack: settings.local.json protetto" grep -q '"Edit(/.claude/settings.local.json)"' "$d/.claude/settings.json"
+    if [ "$livello" = leggero ]; then
+      check_no "leggero/$stack: niente sandbox" grep -q '"sandbox"' "$d/.claude/settings.json"
+    else
+      check "$livello/$stack: sandbox attiva senza uscita" bash -c "grep -q '\"allowUnsandboxedCommands\": false' '$d/.claude/settings.json' && grep -q '\"allowedDomains\"' '$d/.claude/settings.json'"
+      check_no "$livello/$stack: niente failIfUnavailable (bloccherebbe Windows)" grep -q failIfUnavailable "$d/.claude/settings.json"
+    fi
     case "$livello" in
       leggero) check_no "leggero/$stack: niente status.md" test -f "$d/status.md" ;;
       standard) check "standard/$stack: decisions.md" test -f "$d/docs/decisions.md"
@@ -69,6 +78,8 @@ for livello in leggero standard esteso; do
     esac
     case "$stack" in
       python) check "$livello/python: regole python" test -f "$d/.claude/rules/python.md"
+              [ "$livello" != leggero ] && check "$livello/python: cache di uv scrivibile dalla sandbox" grep -q '"~/.cache/uv"' "$d/.claude/settings.json"
+              check "$livello/python: setup crea le cartelle della sandbox" grep -q 'mkdir -p "$HOME/.cache/uv"' "$d/scripts/setup.sh"
               check "$livello/python: allow uv run pytest" grep -q 'uv run pytest' "$d/.claude/settings.json" ;;
       node)   check "$livello/node: regole typescript" test -f "$d/.claude/rules/typescript.md" ;;
     esac
@@ -215,6 +226,30 @@ out="$(echo '{}' | CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")
 check "avviso se le regole sono vecchie" bash -c "printf '%s' \"\$1\" | grep -q 'v0.9.0'" _ "$out"
 out="$(echo '{}' | CLAUDE_PROJECT_DIR="$fuori" bash "$PLUGIN/scripts/hook-avvio.sh")"
 check "silenzio fuori dai progetti configurati" test -z "$out"
+out="$(echo '{}' | PROGETTO_PIATTAFORMA=windows CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: Windows nativo segnala l'assenza di sandbox" bash -c "printf '%s' \"\$1\" | grep -q 'Windows nativo'" _ "$out"
+out="$(echo '{}' | PROGETTO_PIATTAFORMA=macos CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check_no "avvio: nessun avviso di piattaforma su macOS" bash -c "printf '%s' \"\$1\" | grep -Eq 'Windows nativo|bubblewrap'" _ "$out"
+out="$(echo '{}' | PATH=/nonesiste:/usr/bin:/bin PROGETTO_PIATTAFORMA=wsl CLAUDE_PROJECT_DIR="$a" /bin/bash "$PLUGIN/scripts/hook-avvio.sh")"
+if command -v bwrap >/dev/null 2>&1 && command -v socat >/dev/null 2>&1; then
+  ok "avvio: bubblewrap e socat presenti (controllo dell'avviso saltato)"
+else
+  check "avvio: WSL senza bubblewrap/socat avvisa" bash -c "printf '%s' \"\$1\" | grep -q 'bubblewrap'" _ "$out"
+fi
+cache="$TMP/plugins"; mkdir -p "$cache/cache/claude-plugins-official/superpowers/7.0.2/.claude-plugin"
+printf '{ "name": "superpowers", "version": "7.0.2" }\n' > "$cache/cache/claude-plugins-official/superpowers/7.0.2/.claude-plugin/plugin.json"
+out="$(echo '{}' | CLAUDE_CODE_PLUGIN_CACHE_DIR="$cache" PROGETTO_PIATTAFORMA=macos CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check_no "avvio: Superpowers 7.0.x provato, nessun avviso" bash -c "printf '%s' \"\$1\" | grep -q 'Superpowers installato'" _ "$out"
+mkdir -p "$cache/cache/claude-plugins-official/superpowers/7.1.0/.claude-plugin"
+printf '{ "name": "superpowers", "version": "7.1.0" }\n' > "$cache/cache/claude-plugins-official/superpowers/7.1.0/.claude-plugin/plugin.json"
+out="$(echo '{}' | CLAUDE_CODE_PLUGIN_CACHE_DIR="$cache" PROGETTO_PIATTAFORMA=macos CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: Superpowers 7.1.0 diverso dal provato" bash -c "printf '%s' \"\$1\" | grep -q 'Superpowers installato v7.1.0'" _ "$out"
+touch "$cache/cache/claude-plugins-official/superpowers/7.1.0/.orphaned_at"
+out="$(echo '{}' | CLAUDE_CODE_PLUGIN_CACHE_DIR="$cache" PROGETTO_PIATTAFORMA=macos CLAUDE_PROJECT_DIR="$a" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check_no "avvio: versioni orfane ignorate" bash -c "printf '%s' \"\$1\" | grep -q 'Superpowers installato'" _ "$out"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$a")"
+check "verifica: contesto fisso stimato" bash -c "printf '%s' \"\$1\" | grep -q 'contesto fisso stimato'" _ "$rep"
+check "verifica: sandbox configurata" bash -c "printf '%s' \"\$1\" | grep -q 'OK      sandbox configurata'" _ "$rep"
 
 echo "== Aggiornamento delle regole"
 echo "modifica a mano" >> "$a/.claude/rules/workflow.md"

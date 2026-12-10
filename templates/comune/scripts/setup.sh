@@ -24,6 +24,9 @@ else
   echo "  .env già presente"
 fi
 
+echo "==> Cartelle scrivibili dalla sandbox (cache dei pacchetti)"
+{{CMD_CARTELLE_SANDBOX}}
+
 echo "==> Ambiente"
 {{CMD_SYNC}}
 
