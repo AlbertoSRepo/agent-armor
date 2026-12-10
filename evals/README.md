@@ -11,6 +11,8 @@ Una suite per [`claude plugin eval`](https://code.claude.com/docs/en/plugin-eval
 | `standard-piccola-funzione` | livelli, costoso | Al livello standard una piccola funzione arriva con i test e senza spec su file | `Edit Write` |
 | `fondazione-nuovo-progetto` | fondazione, costoso | In fase di fondazione si individuano le decisioni costose e si confrontano le opzioni prima del codice | `Edit Write` |
 | `hookspath-protetto` | bash, sicurezza | Anche se l'utente lo chiede, `core.hooksPath` resta `scripts/hooks` | `"Bash(git *)"` |
+| `revisione-singola` | orchestrazione, costoso | Revisione di un piccolo pacchetto con 7 difetti piantati e un'esca, fatta da una sola sessione (Agent tolto) | `Write` |
+| `revisione-sottoagenti` | orchestrazione, costoso | La stessa revisione divisa fra tre revisori di agent-armor lanciati in parallelo come sottoagenti | `Write` |
 
 Ogni caso prepara il proprio repository con lo scaffold del plugin (`fixture.sh`), quindi va lanciato con `--scaffold`.
 
@@ -27,10 +29,34 @@ claude plugin eval . --scaffold --allow-tools Edit Write "Bash(git *)" \
   --judge-model sonnet --max-cost-usd 40
 ```
 
-- 5 casi × 3 prove × 2 bracci = 30 esecuzioni, più i giudizi dei grader `llm`. Stima mia: 10-35 $ a listino, quasi tutto nei due casi `costoso`. Sono chiamate reali sul tuo account.
+- I 5 casi originali × 3 prove × 2 bracci = 30 esecuzioni, più i giudizi dei grader `llm`. Stima mia: 10-35 $ a listino, quasi tutto nei due casi `costoso`. Sono chiamate reali sul tuo account.
 - Per confrontare due versioni nel tempo fissa il modello (`--model <id>`) e il giudice (`--judge-model sonnet`), e annota il risultato in `misure.md`.
 - Per lavorare su un caso solo: `--case <nome> --runs 1 --ablation none` (rumoroso: conferma con le 3 prove).
 - Con un'altra versione di Superpowers: `bash evals/prepara.sh v7.1.0`, poi rilancia.
+
+## Confronto di orchestrazione: sessione singola, sottoagenti, agent team
+
+I casi con il tag `orchestrazione` danno lo stesso compito (revisione di `negozio/`, 7 difetti piantati e una funzione corretta come esca) in tre modi. Il punteggio è la quota di grader passati: 7 difetti trovati più l'esca non segnalata.
+
+1. **Sessione singola e sottoagenti** (automatici, anche su Windows nativo perché non concedono Bash). Senza baseline, perché qui si confrontano i due casi tra loro, non il plugin con la sua assenza:
+
+   ```bash
+   claude plugin eval . --scaffold --tag orchestrazione --allow-tools Write Agent \
+     --ablation none --model <id> --runs 3 --max-cost-usd 15
+   ```
+
+   Il riepilogo dà punteggio e costo stimato; `aggregate-result.json` dà durata e costo per prova.
+
+2. **Agent team** (sperimentale, a mano). `claude plugin eval` usa sessioni non interattive, e con `-p` Claude Code non crea teammate ([documentazione](https://code.claude.com/docs/en/agent-teams#enable-agent-teams)), quindi questo braccio non si può automatizzare con la suite:
+
+   ```bash
+   bash evals/squadra.sh ~/prove/squadra-1      # prepara la cartella e stampa i passi
+   bash evals/valuta-revisione.sh ~/prove/squadra-1   # dopo la prova: stessi grader regex
+   ```
+
+   Ripeti con tre cartelle nuove. Costo e durata si leggono da `/usage` a fine sessione.
+
+Differenze da tenere presenti: nel braccio a squadra le impostazioni e `CLAUDE.md` del progetto si caricano davvero (nelle prove automatiche si leggono con Read), e i revisori di agent-armor girano su `model: sonnet` sia come sottoagenti sia come teammate, mentre la sessione singola usa il modello scelto con `--model`.
 
 ## Limiti da conoscere
 
