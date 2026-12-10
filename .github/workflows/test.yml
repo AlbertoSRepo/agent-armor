@@ -1,0 +1,30 @@
+# Prove del plugin su Linux e su Windows con Git Bash (lo stesso bash che usa Claude Code su Windows).
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Identità git per i repository di prova
+        run: |
+          git config --global user.email ci@example.invalid
+          git config --global user.name ci
+          git config --global init.defaultBranch main
+      - name: Prove (con jq, se c'è, e senza)
+        run: bash tests/test.sh

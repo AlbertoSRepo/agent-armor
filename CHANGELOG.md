@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.0 (2026-12-10)
+
+Il plugin si chiama **agent-armor** (prima "progetto") e si pubblica come marketplace `agent-armor` su GitHub. Le migliorie vengono dal confronto del 10 dicembre 2026 con Superpowers, ECC, BMAD, Spec Kit e le funzioni native di Claude Code 2.1.341.
+
+- **Nome**: comandi `/agent-armor:*`, agenti `agent-armor:*`, plugin `agent-armor@agent-armor`. `.claude/progetto.conf` mantiene il nome. `/agent-armor:verifica` segnala nei progetti il vecchio `progetto@workflow-personale`.
+- **Sandbox nativa** nei livelli standard ed esteso: `sandbox.enabled`, `allowUnsandboxedCommands: false`, cache del gestore di pacchetti scrivibili (`setup.sh` le crea), domini del registro e di GitHub. `failIfUnavailable` resta fuori dal progetto per non bloccare Windows nativo. Nuova guida `docs/wsl2.md`.
+- **Guardia rinforzata** (`scripts/hook-guardia.sh`, prima `hook-guardia-bash.sh`):
+  - il matcher era solo `Bash`: ora `Bash|PowerShell`, più `Read` per le letture di `.env` con lo strumento di Claude;
+  - campo `if` (`Bash(git *)`, `Bash(*.env*)` e i gemelli PowerShell, `Read(.env*)`): Git Bash parte solo quando serve;
+  - `onFailure: block`: un hook che va in timeout o fallisce blocca l'azione invece di lasciarla passare;
+  - riconosce `git.exe` e i percorsi, i cmdlet e gli alias di PowerShell (`Get-Content`, `gc`, `Select-String`, `[IO.File]::ReadAllText`), i percorsi con barre rovesciate e il reindirizzamento `< .env`.
+- **Permessi**: `CLAUDE_CODE_USE_POWERSHELL_TOOL=0` in tutti i livelli (su Windows i divieti Bash non coprono PowerShell); `git push`, `gh pr create`, `gh pr merge` e `Edit(.claude/settings.local.json)` in `ask`.
+- **Suite di valutazione** in `evals/` per `claude plugin eval`, con confronto contro Claude Code senza plugin: 5 casi, `prepara.sh` per la copia di Superpowers 7.0.2, registro `misure.md`.
+- **Superpowers**: l'hook di avvio e `/agent-armor:verifica` avvisano se la versione installata non è la 7.0.x provata. Il vincolo di versione in `plugin.json` non si usa: Superpowers pubblica tag `vX.Y.Z` e Claude Code cerca `superpowers--vX.Y.Z`, quindi l'installazione fallirebbe.
+- **Hook di avvio**: avvisa su Windows nativo (niente sandbox) ai livelli standard ed esteso, su progetti in `/mnt/c` sotto WSL2 e quando la sandbox è configurata ma mancano bubblewrap o socat.
+- **Verifica**: controlla sandbox, PowerShell, `ask` sul push, piattaforma, versione di Superpowers e stima il contesto fisso (CLAUDE.md, status.md, regole senza `paths`).
+- **Pre-commit dei segreti**: gitleaks e le regex di riserva girano sempre insieme. Provato con gitleaks 8.30.1: blocca una chiave Stripe che le regex non vedono, ma lascia passare un token GitHub a bassa entropia che le regex fermano.
+- **CI del plugin**: `tests/test.sh` su Ubuntu e su Windows con Git Bash.
+- Prove: da 255 a 376 controlli.
+
 ## 1.1.0 (2026-12-08)
 
 Fase di fondazione: si decide prima di costruire, per non cambiare tecnologia a metà sviluppo.
