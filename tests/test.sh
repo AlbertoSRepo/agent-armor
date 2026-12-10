@@ -341,10 +341,11 @@ bash "$PLUGIN/scripts/scaffold.sh" esteso python "$e" >/dev/null
 rm -f "$e"/*.nuovo
 if command -v uv >/dev/null 2>&1; then
   check "setup.sh termina senza errori" bash -c "cd '$e' && bash scripts/setup.sh"
+  check "setup crea .env" test -f "$e/.env"
 else
+  ok "uv non installato: setup.sh non eseguito (hook attivato a mano)"
   git -C "$e" config core.hooksPath scripts/hooks
 fi
-check "setup crea .env" test -f "$e/.env"
 check "setup attiva core.hooksPath" bash -c "[ \"\$(git -C '$e' config --get core.hooksPath)\" = scripts/hooks ]"
 rep="$(bash "$PLUGIN/scripts/verifica.sh" "$e")"
 check "verifica: nessun errore" bash -c "printf '%s' \"\$1\" | grep -q 'RIEPILOGO errori=0'" _ "$rep"
