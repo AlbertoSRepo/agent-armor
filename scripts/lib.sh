@@ -34,7 +34,24 @@ json_campo() {
     | grep -oE "\"$nome\"[[:space:]]*:[[:space:]]*\"([^\"\\\\]|\\\\.)*\"" \
     | head -n 1 \
     | sed -E "s/^\"$nome\"[[:space:]]*:[[:space:]]*\"//; s/\"$//" \
-    | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'
+    | awk '{
+        # Sequenze di escape del JSON: senza gli a capo veri un comando su più righe sembrerebbe uno solo.
+        n = length($0); r = ""
+        for (i = 1; i <= n; i++) {
+          c = substr($0, i, 1)
+          if (c != "\\") { r = r c; continue }
+          c = substr($0, ++i, 1)
+          if (c == "n") r = r "\n"
+          else if (c == "t") r = r "\t"
+          else if (c == "r") r = r "\r"
+          else if (c == "u") {
+            h = tolower(substr($0, i + 1, 4)); i += 4
+            v = 0; for (k = 1; k <= 4; k++) v = v * 16 + index("0123456789abcdef", substr(h, k, 1)) - 1
+            r = r (v > 0 && v < 128 ? sprintf("%c", v) : "?")
+          } else r = r c
+        }
+        print r
+      }'
 }
 
 # Versione di Superpowers con cui il plugin è stato provato (major.minor). Il vincolo di versione

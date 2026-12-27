@@ -34,6 +34,14 @@ if [ "$livello" != "leggero" ]; then
   fi
 fi
 
+# Worktree nel livello esteso: qui si lavora a un piano, l'integrazione è altrove.
+if [ "$livello" = "esteso" ]; then
+  git_dir="$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  case "$git_dir" in
+    */worktrees/*) echo "Worktree su $(git -C "$dir" branch --show-current): non modificare status.md e non unire branch; stato e integrazione spettano alla sessione principale." ;;
+  esac
+fi
+
 hooks_path="$(git -C "$dir" config --get core.hooksPath 2>/dev/null || true)"
 if [ "${hooks_path%/}" != "scripts/hooks" ] || [ ! -f "$dir/scripts/hooks/pre-commit" ]; then
   avvisi+=("Il controllo dei segreti pre-commit NON è attivo (core.hooksPath='${hooks_path}'). Prima di qualsiasi commit proponi all'utente di eseguire: bash scripts/setup.sh")

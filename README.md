@@ -24,9 +24,16 @@ In Claude Code:
 
 Oppure dal terminale: `claude plugin marketplace add AlbertoSRepo/agent-armor` e `claude plugin install agent-armor@agent-armor`.
 
-Per provarlo senza installarlo: `git clone https://github.com/AlbertoSRepo/agent-armor.git` e `claude --plugin-dir ./agent-armor`.
+Per provarlo senza installarlo: `git clone https://github.com/AlbertoSRepo/agent-armor.git` e `claude --plugin-dir ./agent-armor` (Superpowers deve essere già installato, altrimenti Claude Code non carica il plugin).
 
-Ogni progetto configurato dichiara il marketplace e i plugin in `.claude/settings.json` (`extraKnownMarketplaces`, `enabledPlugins`): su un altro PC, dopo aver accettato la fiducia della cartella, Claude Code propone di installarli.
+Ogni progetto configurato dichiara il marketplace e i plugin in `.claude/settings.json` (`extraKnownMarketplaces`, `enabledPlugins`): ma dichiararli non basta. Da Claude Code 2.1.349 i plugin vanno installati in ogni clone, altrimenti il progetto parte senza guardia, avvisi e revisori. Lo fa `bash scripts/setup.sh`, da lanciare una volta per ogni clone, oppure a mano:
+
+```bash
+claude plugin marketplace add AlbertoSRepo/agent-armor
+claude plugin install agent-armor@agent-armor --scope project
+```
+
+Per controllare: in una sessione deve esistere `/agent-armor:verifica`; se manca, guarda `/plugin`, scheda Errors.
 
 ## Uso
 
@@ -102,7 +109,7 @@ Per un progetto già avviato c'è `/agent-armor:fondazione retroattiva`.
 skills/                avvia, fondazione, promuovi, nuovo-agente, verifica
 agents/                6 revisori, ricercatore, avvocato-del-diavolo
 hooks/hooks.json       SessionStart, PreToolUse (Bash|PowerShell, Read), PostToolUse (Edit|Write)
-scripts/               scaffold.sh, verifica.sh, hook-*.sh, lib.sh
+scripts/               scaffold.sh, verifica.sh, hook-*.sh, lib.sh, guardia.awk
 templates/             modelli copiati nei progetti ("dot-x" diventa ".x", ".tmpl" si toglie)
 evals/                 suite per claude plugin eval
 docs/wsl2.md           lavorare in WSL2 con la sandbox

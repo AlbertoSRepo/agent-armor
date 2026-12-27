@@ -1,2 +1,4 @@
 # File ignorati da Git che Claude Code copia in ogni nuovo worktree (sintassi .gitignore).
 .env
+# Permessi personali: su Windows quelli del progetto principale non valgono nei worktree.
+.claude/settings.local.json

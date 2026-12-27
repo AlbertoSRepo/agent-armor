@@ -28,6 +28,7 @@ SDD non esegue mai due implementatori in parallelo sullo stesso branch. Il paral
 3. Ogni piano parallelo dichiara nel blocco **Files** dei suoi task i file che possiede. Due piani paralleli non possono toccare gli stessi file: se succede, non sono paralleli.
 4. Ogni piano parallelo gira nel suo worktree, partito dal branch madre (`worktree.baseRef` è `head`): l'utente apre `claude --worktree <piano>` dal branch madre, oppure lo fai tu con un subagent con `isolation: worktree`. Dentro il worktree si usa SDD o Native come sempre.
 5. L'integrazione avviene sul branch madre, un merge alla volta, con i test dopo ogni merge. La revisione finale si fa sull'integrato.
+- Preferenza sui worktree: per i piani paralleli creali senza chiedere, con lo strumento nativo.
 - `.env` arriva nei worktree tramite `.worktreeinclude`. I file ignorati non contano come lavoro: copiali fuori prima di chiudere un worktree.
 - La lettura in parallelo è sempre ammessa: ricerca e revisione con più subagent in sola lettura lanciati insieme.
 - Agent team (sperimentali): solo su richiesta dell'utente, per revisioni con più lenti, debug con ipotesi in competizione o funzionalità su più strati con file divisi in modo netto. Si attivano per la sessione (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude`), mai nel settings del progetto; 3-5 membri.

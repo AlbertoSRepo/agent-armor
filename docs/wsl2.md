@@ -47,7 +47,7 @@ In tutti i livelli: `env.CLAUDE_CODE_USE_POWERSHELL_TOOL = "0"` (su Windows si l
    /plugin marketplace add AlbertoSRepo/agent-armor
    /plugin install agent-armor@agent-armor
    ```
-   Nel progetto: `bash scripts/setup.sh`, poi `/agent-armor:verifica` (deve dire "bubblewrap e socat installati") e `/sandbox` per vedere lo stato della sandbox.
+   Nel progetto, da un terminale: `bash scripts/setup.sh`. Attiva il pre-commit e installa il plugin per quel clone. Da dentro Claude Code scrivi `! bash scripts/setup.sh`: la sandbox protegge `.git/config` e bloccherebbe Claude. Poi `/agent-armor:verifica` (deve dire "bubblewrap e socat installati") e `/sandbox` per vedere lo stato della sandbox.
 6. **Facoltativo: niente sessioni senza sandbox.** In `~/.claude/settings.json` di WSL:
    ```json
    { "sandbox": { "failIfUnavailable": true } }
@@ -58,5 +58,5 @@ In tutti i livelli: `env.CLAUDE_CODE_USE_POWERSHELL_TOOL = "0"` (su Windows si l
 
 - `docker` e `watchman` non funzionano nella sandbox: per `docker compose` aggiungi `"excludedCommands": ["docker compose *"]` (gira con i tuoi pieni poteri); per jest usa `--no-watchman`.
 - La firma dei commit con GPG o SSH può non funzionare nella sandbox: se ti serve, firma fuori da Claude Code.
-- La sandbox copre Bash, PowerShell e i loro processi figli; gli strumenti di file di Claude (Read, Edit) seguono i permessi. I divieti `Read` di `.env` valgono anche per i comandi nella sandbox.
+- La sandbox copre Bash, PowerShell e i loro processi figli; gli strumenti di file di Claude (Read, Edit) seguono i permessi. I divieti `Read` di `.env` valgono anche per i comandi nella sandbox: secondo la documentazione un'app avviata da Claude potrebbe quindi non riuscire a leggere le sue chiavi (non ancora provato). In quel caso avviala tu, da un terminale.
 - L'auto mode non legge `autoMode` dalle impostazioni di progetto: per le destinazioni fidate usa `/auto-mode-setup`, che scrive in `~/.claude/settings.json`.
