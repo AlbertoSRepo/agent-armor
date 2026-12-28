@@ -80,6 +80,11 @@ if [ -f "$D/.git/hooks/pre-commit" ] && [ "${hp%/}" = "scripts/hooks" ]; then
 fi
 if command -v gitleaks >/dev/null 2>&1; then ok "gitleaks installato"; else avviso "gitleaks non installato: il pre-commit usa solo le regex di riserva"; fi
 
+# setup.sh: dalla 2.1.0 installa anche il plugin (Claude Code 2.1.349 non lo fa più da solo)
+if [ -f "$D/scripts/setup.sh" ] && ! contiene "$D/scripts/setup.sh" 'claude plugin install'; then
+  avviso "scripts/setup.sh non installa il plugin: su un altro PC il progetto partirebbe senza agent-armor. Aggiornalo dal modello del plugin, tenendo i passi del progetto"
+fi
+
 # .gitignore
 gi="$D/.gitignore"
 mancanti=""
@@ -122,6 +127,9 @@ else
   if [ "$livello" = "esteso" ]; then
     grep -Eq '"baseRef"[[:space:]]*:[[:space:]]*"head"' "$st" && ok "worktree.baseRef = head" \
       || errore "livello esteso senza worktree.baseRef = head (i worktree partirebbero da main)"
+  elif [ "$livello" = "standard" ]; then
+    grep -Eq '"baseRef"[[:space:]]*:[[:space:]]*"head"' "$st" && ok "worktree.baseRef = head" \
+      || avviso "settings.json senza worktree.baseRef = head: un worktree partirebbe dal branch remoto, senza i commit locali (aggiungi \"worktree\": { \"baseRef\": \"head\" })"
   fi
   if command -v jq >/dev/null 2>&1; then
     jq empty "$st" 2>/dev/null && ok "settings.json è JSON valido" || errore "settings.json non è JSON valido"

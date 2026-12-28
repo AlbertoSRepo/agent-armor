@@ -34,7 +34,7 @@ Le regole di processo vengono sostituite da quelle del nuovo livello; per i file
 ### Da standard a esteso
 - `docs/decisions.md` resta come storico: non convertirlo. Le decisioni nuove sono ADR in `docs/adr/`; compila `0001-struttura-e-strumenti.md` citando `docs/decisions.md` come registro precedente.
 - In CLAUDE.md compila la tabella "Confini dei moduli": proponila leggendo la struttura del codice e falla confermare all'utente. Serve a dividere il lavoro in piani paralleli.
-- Unisci `.claude/settings.json.nuovo`: serve almeno `"worktree": { "baseRef": "head" }`.
+- Unisci `.claude/settings.json.nuovo`: controlla che ci siano `sandbox` e `"worktree": { "baseRef": "head" }`.
 - CI (`.github/workflows/ci.yml`): controlla che i comandi esistano davvero (per Python, `pytest` e `ruff` tra le dipendenze di sviluppo; se mancano proponi `uv add --dev pytest ruff`, con il motivo nel commit). Se il repository è di un'organizzazione, ricorda all'utente il secret `GITLEAKS_LICENSE`.
 - Porta `status.md` al formato con la tabella "Lavori paralleli".
 - Se esiste `docs/fondazione/`, crea un ADR breve per ogni decisione costosa già decisa, collegato al suo documento in `docs/fondazione/decisioni/`, e aggiungi alla roadmap le indicazioni sui piani paralleli.

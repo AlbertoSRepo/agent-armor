@@ -101,7 +101,8 @@ EXTRA_SETTINGS=""
 if [ "$LIVELLO" != "leggero" ]; then
   EXTRA_SETTINGS+=$',\n  "sandbox": {\n    "enabled": true,\n    "allowUnsandboxedCommands": false,\n    "filesystem": {\n      "allowWrite": ['"$SB_SCRITTURA"$']\n    },\n    "network": {\n      "allowedDomains": ['"$SB_DOMINI"$']\n    }\n  }'
 fi
-if [ "$LIVELLO" = "esteso" ]; then
+# Worktree dal branch corrente, non da quello remoto: altrimenti perdono il piano appena committato.
+if [ "$LIVELLO" != "leggero" ]; then
   EXTRA_SETTINGS+=$',\n  "worktree": {\n    "baseRef": "head"\n  }'
 fi
 
@@ -215,7 +216,7 @@ copia_cartella "$TPL/stack/$STACK"
 { rendi "$TPL/gitignore/base"; rendi "$TPL/gitignore/$STACK"; } > "$LAVORO/gitignore"
 installa ".gitignore" "$LAVORO/gitignore"
 
-# .claude/settings.json = modello + permessi dello stack (+ worktree per il livello esteso)
+# .claude/settings.json = modello + permessi dello stack (+ sandbox e worktree per i livelli standard ed esteso)
 rendi "$TPL/settings/settings.json" > "$LAVORO/settings.base"
 awk -v frammento="$TPL/settings/allow-$STACK" '
   /"\{\{STACK_ALLOW\}\}",/ { while ((getline riga < frammento) > 0) print riga; next }

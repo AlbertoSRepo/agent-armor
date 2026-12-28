@@ -66,6 +66,7 @@ Rileva le versioni (`git --version` e `uv --version`/`python --version` oppure `
 bash scripts/setup.sh
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/verifica.sh" .
 ```
+`setup.sh` attiva il pre-commit e installa il plugin per questa cartella. Se finisce con "Incompleto", di solito la sandbox protegge `.git/config` o la cartella dei plugin: non aggirarla, chiedi all'utente di scrivere `! bash scripts/setup.sh`, poi rilancia la verifica.
 Correggi ogni riga `ERRORE`. Riporta all'utente gli `AVVISO` che richiedono una sua azione (per esempio installare gitleaks, o correggere il repository del plugin se in `.claude/settings.json` compare `TUO-UTENTE`).
 
 ## 9. Primo commit

@@ -1,7 +1,7 @@
 {
   "name": "agent-armor",
   "displayName": "agent-armor: workflow a tre livelli",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Struttura di lavoro con Superpowers in tre livelli (leggero, standard, esteso): fase di fondazione prima di implementare, bootstrap e promozione del progetto, regole di processo, hook di sicurezza, sandbox nativa in WSL2, ricercatori e revisori in sola lettura.",
   "author": {
     "name": "Alberto Scandurra",

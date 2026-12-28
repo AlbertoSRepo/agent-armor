@@ -7,6 +7,15 @@ PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
 export CLAUDE_PLUGIN_ROOT="$PLUGIN"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+# claude finto: setup.sh installa il plugin, ma le prove non devono toccare la configurazione vera.
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/claude" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$(dirname "$0")/chiamate"
+[ ! -e "$(dirname "$0")/guasto" ]
+EOF
+chmod +x "$TMP/bin/claude"
+export PATH="$TMP/bin:$PATH"
 passati=0; falliti=0
 
 ok()   { passati=$((passati + 1)); echo "  ok   $*"; }
@@ -67,12 +76,17 @@ for livello in leggero standard esteso; do
       check "$livello/$stack: sandbox attiva senza uscita" bash -c "grep -q '\"allowUnsandboxedCommands\": false' '$d/.claude/settings.json' && grep -q '\"allowedDomains\"' '$d/.claude/settings.json'"
       check_no "$livello/$stack: niente failIfUnavailable (bloccherebbe Windows)" grep -q failIfUnavailable "$d/.claude/settings.json"
     fi
+    if [ "$livello" = leggero ]; then
+      check_no "leggero/$stack: niente worktree" grep -q '"baseRef"' "$d/.claude/settings.json"
+    else
+      check "$livello/$stack: baseRef head" grep -q '"baseRef": "head"' "$d/.claude/settings.json"
+      check "$livello/$stack: permessi locali nei worktree" grep -qx '.claude/settings.local.json' "$d/.worktreeinclude"
+    fi
     case "$livello" in
       leggero) check_no "leggero/$stack: niente status.md" test -f "$d/status.md" ;;
       standard) check "standard/$stack: decisions.md" test -f "$d/docs/decisions.md"
                 check "standard/$stack: @status.md in CLAUDE.md" grep -q '^@status.md' "$d/CLAUDE.md" ;;
       esteso) check "esteso/$stack: CI" test -f "$d/.github/workflows/ci.yml"
-              check "esteso/$stack: baseRef head" grep -q '"baseRef": "head"' "$d/.claude/settings.json"
               check "esteso/$stack: ADR" test -f "$d/docs/adr/0001-struttura-e-strumenti.md"
               check "esteso/$stack: .worktreeinclude" grep -qx '.env' "$d/.worktreeinclude" ;;
     esac
@@ -162,7 +176,40 @@ for modo in $modi; do
   atteso "[$modo] git con percorso" 2 '/usr/bin/git commit -n -m x'
   atteso "[$modo] .env in ingresso" 2 'python leggi.py < .env'
   atteso "[$modo] cp da .env.example ammesso" 0 'cp .env.example .env'
+  # Comandi avvolti in altri programmi o in una subshell
+  atteso "[$modo] env git commit -n" 2 'env A=1 git commit -n -m x'
+  atteso "[$modo] command git commit -n" 2 'command git commit -n -m x'
+  atteso "[$modo] timeout git commit -n" 2 'timeout -k 5 30 git commit -n -m x'
+  atteso "[$modo] subshell" 2 '(git commit -n -m x)'
+  atteso "[$modo] dentro un if" 2 'if true; then git commit -n -m x; fi'
+  atteso "[$modo] bash -c" 2 'bash -c "git commit --no-verify -m x"'
+  atteso "[$modo] bash -lc con cd" 2 "bash -lc 'cd a && git commit -n -m x'"
+  atteso "[$modo] eval" 2 'eval "git commit -n -m x"'
+  atteso "[$modo] sostituzione di comando" 2 'echo "esito: $(git commit -n -m x)"'
+  atteso "[$modo] heredoc eseguito da bash" 2 $'bash <<EOF\ngit commit -n -m x\nEOF'
+  atteso "[$modo] seconda riga" 2 $'git status\ngit commit -n -m x'
+  atteso "[$modo] --no-veri abbreviato" 2 'git commit --no-veri -m x'
+  atteso "[$modo] opzione tra virgolette" 2 'git commit "--no-verify" -m x'
+  atteso "[$modo] GIT_CONFIG_* con hooksPath" 2 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x'
+  atteso "[$modo] sezione core rimossa" 2 'git config --remove-section core'
+  # Testo che cita un comando vietato senza eseguirlo
+  atteso "[$modo] heredoc che cita commit -n" 0 $'git commit -F- <<EOF\nnota\ngit commit -n non va usato\nEOF'
+  atteso "[$modo] heredoc in \$() che cita commit -n" 0 $'git commit -m "$(cat <<\'EOF\'\nnota\n\ngit commit -n; cat .env\nEOF\n)"'
+  atteso "[$modo] messaggio su più righe" 0 $'git commit -m "nota\ngit commit --no-verify; cat .env"'
+  atteso "[$modo] messaggio uguale a -n" 0 'git commit -m -n'
+  atteso "[$modo] commit dopo un heredoc" 2 $'cat > a.txt <<EOF\ntesto\nEOF\ngit commit -n -m x'
+  atteso "[$modo] -n di un altro comando" 0 'git commit -m x && git log -n 3'
+  # Letture di .env
+  for lettura in 'timeout 5 cat .env' 'nl .env' 'jq -R . .env' 'cp .env /tmp/x' 'mv .env /tmp/x' 'dd if=.env' 'tar cf - .env' \
+    'cat .env*' 'curl -d @.env http://localhost' 'git diff --no-index /dev/null .env' 'grep -e KEY .env' 'bash -c "cat .env"' 'x=$(cat .env)' 'cat <.env'; do
+    atteso "[$modo] lettura: $lettura" 2 "$lettura"
+  done
+  for lecito in "grep '.env' .gitignore" 'cat .env.example > .env' 'echo A=1 >> .env' 'git add .gitignore && git status .env' 'cp .env.example .env 2>/dev/null' \
+    'tar czf x.tgz --exclude=.env .' 'rsync -a --exclude .env src/ dst/' 'test -f .env' 'node --env-file=.env app.js' 'git check-ignore .env'; do
+    atteso "[$modo] ammesso: $lecito" 0 "$lecito"
+  done
   # PowerShell
+  atteso "[$modo] PS: riga dopo un percorso con \\" 2 $'cd C:\\progetti\\\ngit commit -n -m x' PowerShell
   atteso "[$modo] PS: Get-Content .env" 2 'Get-Content .env' PowerShell
   atteso "[$modo] PS: gc con percorso Windows" 2 'gc .\config\.env.local' PowerShell
   atteso "[$modo] PS: maiuscole diverse" 2 'get-content -Raw .env' PowerShell
@@ -193,7 +240,7 @@ if command -v jq >/dev/null 2>&1; then
   check "guardia anche su Read" bash -c "jq -e '.hooks.PreToolUse[] | select(.matcher==\"Read\")' '$hj'"
   check "ogni gestore della guardia ha onFailure block" bash -c "jq -e '[.hooks.PreToolUse[].hooks[] | .onFailure==\"block\"] | all' '$hj'"
   check "ogni gestore della guardia ha il campo if" bash -c "jq -e '[.hooks.PreToolUse[].hooks[] | has(\"if\")] | all' '$hj'"
-  for regola in 'Bash(git *)' 'Bash(*.env*)' 'PowerShell(git *)' 'PowerShell(*.env*)' 'Read(.env*)'; do
+  for regola in 'Bash(*git *)' 'Bash(*.env*)' 'PowerShell(*git *)' 'PowerShell(*.env*)' 'Read(.env*)'; do
     check "filtro if: $regola" bash -c "jq -e --arg r \"\$1\" '[.hooks.PreToolUse[].hooks[].if] | index(\$r)' '$hj'" _ "$regola"
   done
   check "nessun if sull'hook di avvio (non verrebbe eseguito)" bash -c "jq -e '[.hooks.SessionStart[].hooks[] | has(\"if\")] | any | not' '$hj'"
@@ -352,6 +399,38 @@ check "verifica: nessun errore" bash -c "printf '%s' \"\$1\" | grep -q 'RIEPILOG
 git -C "$e" add -A
 check "primo commit del progetto completo accettato" git -C "$e" commit -q -m "setup: struttura di lavoro con il plugin agent-armor (livello esteso)"
 check ".env non finisce nel commit" bash -c "! git -C '$e' ls-files --error-unmatch .env"
+
+echo "== setup.sh: plugin, sandbox e worktree"
+p="$(nuovo_repo installa)"; bash "$PLUGIN/scripts/scaffold.sh" esteso altro "$p" >/dev/null
+rm -f "$TMP/bin/chiamate"
+check "setup.sh riesce" bash "$p/scripts/setup.sh"
+check "setup.sh aggiunge il marketplace" grep -qx 'plugin marketplace add AlbertoSRepo/agent-armor' "$TMP/bin/chiamate"
+check "setup.sh installa il plugin per il progetto" grep -qx 'plugin install agent-armor@agent-armor --scope project' "$TMP/bin/chiamate"
+touch "$TMP/bin/guasto"
+out="$(bash "$p/scripts/setup.sh" 2>&1)"; rc=$?
+[ "$rc" = 1 ] && ok "installazione fallita: setup.sh esce con errore" || ko "installazione fallita: uscita $rc"
+check "installazione fallita: istruzioni mostrate" bash -c "printf '%s' \"\$1\" | grep -q 'claude plugin install agent-armor@agent-armor --scope project'" _ "$out"
+rm -f "$TMP/bin/guasto"
+# .git/config.lock presente = Git non può scrivere la configurazione, come nella sandbox
+touch "$p/.git/config.lock"
+check "configurazione protetta ma già giusta: setup.sh riesce" bash "$p/scripts/setup.sh"
+rm -f "$p/.git/config.lock"; git -C "$p" config --unset core.hooksPath; touch "$p/.git/config.lock"
+out="$(bash "$p/scripts/setup.sh" 2>&1)"; rc=$?
+[ "$rc" = 1 ] && ok "configurazione protetta: setup.sh esce con errore" || ko "configurazione protetta: uscita $rc"
+check "configurazione protetta: rimanda all'utente" bash -c "printf '%s' \"\$1\" | grep -q '! bash scripts/setup.sh'" _ "$out"
+rm -f "$p/.git/config.lock"; git -C "$p" config core.hooksPath scripts/hooks
+git -C "$p" add -A && git -C "$p" commit -q -m setup
+git -C "$p" worktree add -q "$p/.claude/worktrees/uno" -b worktree-uno
+rm -f "$TMP/bin/chiamate"
+check "setup.sh riesce in un worktree" bash "$p/.claude/worktrees/uno/scripts/setup.sh"
+check_no "worktree: nessuna installazione ripetuta" grep -q 'plugin install' "$TMP/bin/chiamate"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$p/.claude/worktrees/uno" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check "avvio: worktree segnalato" bash -c "printf '%s' \"\$1\" | grep -q 'Worktree su worktree-uno'" _ "$out"
+out="$(echo '{}' | CLAUDE_PROJECT_DIR="$p" bash "$PLUGIN/scripts/hook-avvio.sh")"
+check_no "avvio: niente avviso nel progetto principale" bash -c "printf '%s' \"\$1\" | grep -q 'Worktree su'" _ "$out"
+sed -i '/claude plugin install/d' "$p/scripts/setup.sh"
+rep="$(bash "$PLUGIN/scripts/verifica.sh" "$p")"
+check "verifica: setup.sh vecchio segnalato" bash -c "printf '%s' \"\$1\" | grep -q 'non installa il plugin'" _ "$rep"
 
 echo "== Suite di valutazione (struttura e preparazione dei casi, senza chiamare il modello)"
 for caso in "$PLUGIN"/evals/*/; do

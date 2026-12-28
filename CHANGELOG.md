@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 (2026-12-27)
+
+Correzioni dopo la verifica con Claude Code 2.1.358.
+
+- **Installazione**: da Claude Code 2.1.349 i plugin dichiarati in `.claude/settings.json` non si installano più da soli, e un progetto clonato partiva senza agent-armor. Ora `scripts/setup.sh` installa il plugin per quel clone; README e guida WSL2 corretti.
+- **`setup.sh` e sandbox**: non riscrive `core.hooksPath` se è già giusto. Se la sandbox blocca la scrittura lo dice, esce con errore e indica `! bash scripts/setup.sh`.
+- **Guardia**: l'analisi passa in `scripts/guardia.awk`, che divide il comando in parole come fa la shell.
+  - Blocca anche i comandi avvolti (`env`, `command`, `timeout`, `bash -c`, `eval`, subshell, `if`), `--no-veri` abbreviato, `GIT_CONFIG_*` e la rimozione della sezione `core`.
+  - Blocca altre letture di `.env`: `nl`, `jq`, `cp`, `mv`, `dd`, `tar`, `curl`, `cat .env*`.
+  - Non blocca più i messaggi di commit che citano un comando vietato, né `grep '.env' .gitignore` o `cat .env.example > .env`.
+  - Senza `jq` riconosce i comandi su più righe, che prima vedeva come uno solo.
+  - Filtro `if` allargato a `*git *`. I programmi che aprono `.env` da soli restano compito della sandbox.
+- **Worktree**: `baseRef: head` anche nel livello standard; `.claude/settings.local.json` in `.worktreeinclude`; nel livello esteso, promemoria all'avvio di una sessione in un worktree e preferenza dichiarata.
+- **Verifica**: segnala `setup.sh` che non installa il plugin e `baseRef` mancante nello standard.
+
+- Prove: da 376 a 493 controlli.
+
+Per i progetti esistenti: aggiorna il plugin, poi `/agent-armor:verifica`.
+
 ## 2.0.0 (2026-12-10)
 
 Il plugin si chiama **agent-armor** (prima "progetto") e si pubblica come marketplace `agent-armor` su GitHub. Le migliorie vengono dal confronto del 10 dicembre 2026 con Superpowers, ECC, BMAD, Spec Kit e le funzioni native di Claude Code 2.1.341.

@@ -20,7 +20,9 @@ Per ogni riga `ERRORE` o `AVVISO` proponi la correzione e applicala dopo la conf
 - **fase mancante in `.claude/progetto.conf`** (progetti creati con la v1.0): la rigenerazione delle regole la aggiunge come `implementazione`; poi proponi `/agent-armor:fondazione retroattiva` (facoltativo);
 - **fondazione approvata ma fase ancora `fondazione`**: imposta `fase=implementazione`;
 - **rischi scattati**: proponi `/agent-armor:fondazione rivedi <decisione>` prima di continuare il piano in corso;
-- **hook pre-commit non attivo**: `bash scripts/setup.sh` (non modificare `core.hooksPath` a mano);
+- **hook pre-commit non attivo**: `bash scripts/setup.sh` (non modificare `core.hooksPath` a mano); se finisce con "Incompleto" lo lancia l'utente con `! bash scripts/setup.sh`;
+- **setup.sh che non installa il plugin** (progetti creati prima della 2.1): riporta nel file del progetto le parti nuove di `${CLAUDE_PLUGIN_ROOT}/templates/comune/scripts/setup.sh` (`da_rifare`, blocchi "Hook Git" e "Plugin agent-armor", chiusura), con `AlbertoSRepo/agent-armor` al posto del segnaposto `REPO_PLUGIN`;
+- **worktree.baseRef mancante**: aggiungi `"worktree": { "baseRef": "head" }` a `.claude/settings.json`;
 - **script dei segreti vecchio**: sostituiscilo con `${CLAUDE_PLUGIN_ROOT}/templates/comune/scripts/check-secrets.sh`, riportando i pattern dei file pesanti del progetto;
 - **.gitignore o settings.json incompleti**: aggiungi le righe o le regole mancanti, senza togliere quelle del progetto;
 - **.env tracciato da Git**: `git rm --cached .env`, poi avvisa l'utente che i segreti sono nella storia e vanno revocati e rigenerati;
